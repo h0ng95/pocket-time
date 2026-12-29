@@ -123,6 +123,7 @@ extension _Collection on _ConsoleState {
 
   Widget stats(Member m, {bool stored = false}) {
     final progress = m.xp % Member.levelCost;
+    final ready = !stored && g.readyEvolutions(m).isNotEmpty;
     return ListView(
       padding: EdgeInsets.zero,
       children: [
@@ -271,16 +272,28 @@ extension _Collection on _ConsoleState {
         if (!stored)
           Row(
             children: [
-              if (m.routes.isNotEmpty) ...[
+              if (ready) ...[
+                Expanded(
+                  child: button(
+                    tr('진화하기'),
+                    () => openPartyEvolution(m),
+                    primary: true,
+                    icon: Icons.auto_awesome_rounded,
+                    height: 33,
+                  ),
+                ),
+                gap(6),
+              ],
+              // Keep unfulfilled branches and their item shop accessible.
+              if (m.routes.length > 1 || (!ready && m.routes.isNotEmpty)) ...[
                 Expanded(
                   child: button(
                     m.routes.length > 1
-                        ? tr('진화 경로  ·  {0}종', [m.routes.length])
+                        ? tr('진화 경로 {0}종', [m.routes.length])
                         : tr('진화 조건 보기'),
                     () => m.routes.length > 1
                         ? sub('branches')
                         : previewEvolution(m.routes.single),
-                    primary: m.routes.any((route) => g.canEvolve(m, route)),
                     height: 33,
                   ),
                 ),

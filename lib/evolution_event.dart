@@ -1,11 +1,39 @@
 part of 'main.dart';
 
+typedef _EvolutionChoice = ({Member member, List<Evolution> routes});
+
 extension _EvolutionEvent on _ConsoleState {
+  // A manual choice is a preview for just this member. It must not replace a
+  // saved post-battle or exploration offer, or select another party member.
+  _EvolutionChoice? get _currentChoice {
+    final offer = g.evolutionOffer;
+    return offer == null
+        ? partyEvolution
+        : (member: offer.member, routes: offer.routes);
+  }
+
+  void openPartyEvolution(Member member, {Evolution? route}) {
+    if (showingEvent ||
+        g.exploring ||
+        g.hasResult ||
+        g.party[partySlot] != member) {
+      return;
+    }
+    final routes = g.readyEvolutions(member).toList();
+    final index = route == null ? 0 : routes.indexOf(route);
+    if (routes.isEmpty || index < 0) return;
+    refresh(() {
+      partyEvolution = (member: member, routes: routes);
+      evolutionIndex = index;
+      eventShedinja = false;
+    });
+  }
+
   // The engine has already committed the turn. Keep its final frames on screen
   // before offering a choice, even on a knockout that cleared the field.
   bool get showingEvolution =>
       turnPlayback == null &&
-      (evolutionResult != null || g.evolutionOffer != null);
+      (evolutionResult != null || _currentChoice != null);
 
   void closeEvolutionEvent() {
     if (evolutionResult != null) {
@@ -17,19 +45,28 @@ extension _EvolutionEvent on _ConsoleState {
       return;
     }
     act(() {
-      g.postponeEvolution();
+      g.postponeEvolution(fromParty: partyEvolution?.member);
+      partyEvolution = null;
       evolutionIndex = 0;
       eventShedinja = false;
     });
   }
 
-  void _evolveNow(EvolutionOffer offer, Evolution route) {
-    if (evolutionResult != null || g.evolutionOffer != offer) return;
+  void _evolveNow(_EvolutionChoice offer, Evolution route) {
+    if (evolutionResult != null ||
+        _currentChoice != offer ||
+        offer.routes[evolutionIndex] != route) {
+      return;
+    }
     final m = offer.member;
     final from = m.id;
     act(() {
       if (!g.evolve(m, target: route.target, addShedinja: eventShedinja)) {
         return;
+      }
+      if (partyEvolution != null) {
+        partyEvolution = null;
+        page = 'detail';
       }
       evolutionResult = (from: from, member: m, extra: eventShedinja);
       evolutionIndex = 0;
@@ -42,7 +79,7 @@ extension _EvolutionEvent on _ConsoleState {
     if (evolutionResult case final result?) {
       return _evolved(result.member, result.from, result.extra);
     }
-    final offer = g.evolutionOffer!;
+    final offer = _currentChoice!;
     final m = offer.member;
     final choices = offer.routes;
     final route = choices[evolutionIndex];
@@ -82,12 +119,11 @@ extension _EvolutionEvent on _ConsoleState {
             const Icon(Icons.auto_awesome_rounded, color: gold, size: 19),
             gap(7),
             Expanded(child: label(tr('진화할 수 있어!'), size: 18)),
-            badge(
-              offer.origin == EvolutionOrigin.exploration
-                  ? tr('탐험 완료')
-                  : tr('배틀 종료'),
-              textColor: mint,
-            ),
+            badge(switch (g.evolutionOffer?.origin) {
+              EvolutionOrigin.exploration => tr('탐험 완료'),
+              EvolutionOrigin.battle => tr('배틀 종료'),
+              null => tr('파티'),
+            }, textColor: mint),
           ],
         ),
         gap(13),

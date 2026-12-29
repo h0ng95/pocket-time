@@ -211,22 +211,23 @@ const affinity = {
   '페어리': 0xffb95591,
 };
 
-Widget types(String names) => FittedBox(
+Widget types(String names, {double endPadding = 4}) => FittedBox(
   fit: BoxFit.scaleDown,
   alignment: Alignment.centerLeft,
-  child: Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (final name in names.split(' · '))
-        Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: badge(
+  child: Padding(
+    padding: EdgeInsets.only(right: endPadding),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        for (final name in names.split(' · '))
+          badge(
             term(name),
             color: Color(affinity[name] ?? 0xff53587c),
             size: 10,
           ),
-        ),
-    ],
+      ],
+    ),
   ),
 );
 

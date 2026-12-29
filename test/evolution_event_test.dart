@@ -46,6 +46,29 @@ void main() {
     expect(g.evolutionOffer!.member.level, 19);
   });
 
+  test('Party deferral survives a reload without suppressing teammates or new routes', () {
+    final initial = Game(0)
+      ..party.addAll([
+        battler(133, [10], level: 15),
+        battler(158, [10], level: 18),
+      ])
+      ..evolutionStock[84] = 1;
+    initial.postponeEvolution(fromParty: initial.party.first);
+    final g = Game.read(initial.encode());
+    expect(g.readyEvolutions(g.party.first).single.target, 134);
+    g.encounter();
+    expect(g.readyEvolutions(g.party.first), isEmpty);
+    g.run();
+    expect(g.evolutionOffer!.member, same(g.party.last));
+    g.postponeEvolution();
+    expect(g.evolutionOffer, isNull);
+    g.evolutionStock[83] = 1;
+    g.tickets = 1;
+    g.encounter();
+    g.run();
+    expect(g.evolutionOffer!.routes.map((r) => r.target), [135, 134]);
+  });
+
   test(
     'The same level can offer a newly available route. One stone is spent once',
     () {
@@ -199,12 +222,75 @@ void main() {
     expect(Game.read(lib.saved!).party.first.id, 158);
     expect(Game.read(lib.saved!).evolutionOffer, isNull);
     await tap(tester, '파티');
+    expect(find.text('진화 가능'), findsOneWidget);
     await tap(tester, '리아코');
-    await tap(tester, '진화 조건 보기');
-    await tap(tester, '진화 확정');
+    await tap(tester, '진화하기');
+    expect(find.text('진화할 수 있어!'), findsOneWidget);
+    expect(find.text('배틀 종료'), findsNothing);
+    expect(find.text('탐험 완료'), findsNothing);
+    expect(starter.id, 158);
+    await tester.tap(find.byTooltip('탐험 시작 / 재개'));
+    await tester.pumpAndSettle();
+    expect(g.exploring, isFalse);
+    await tap(tester, '나중에');
+    await tap(tester, '파티로');
+    expect(find.text('진화 가능'), findsOneWidget);
+    await tap(tester, '리아코');
+    await tap(tester, '진화하기');
+    await tap(tester, '진화하기');
+    expect(find.text('진화 완료!'), findsOneWidget);
     expect(Game.read(lib.saved!).party.first.id, 159);
+    await tap(tester, '확인');
+    expect(find.text('엘리게이'), findsOneWidget);
+    await tap(tester, '파티로');
+    expect(find.text('진화 가능'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'Party keeps all branches accessible and confirms only the selected member',
+    (tester) async {
+      final g = Game(nowSeconds())
+        ..party.addAll([
+          Member(25, false, 0, List.filled(6, 15)),
+          Member(133, false, 0, List.filled(6, 15)),
+          Member(158, false, 17 * Member.levelCost, List.filled(6, 15)),
+        ])
+        ..evolutionStock.addAll({83: 1, 84: 1});
+      g.party.last.damage = g.party.last.maxHp;
+      await open(tester, g);
+      await tap(tester, '파티');
+      expect(find.text('진화 가능'), findsNWidgets(2));
+      await tap(tester, '이브이');
+      await tap(tester, '진화 경로 7종');
+      await tap(tester, '쥬피썬더');
+      await tap(tester, '진화하기');
+      expect(find.text('쥬피썬더'), findsOneWidget);
+      expect(find.text('진화 경로  2 / 2'), findsOneWidget);
+      await tester.tap(find.byTooltip('뒤로'));
+      await tester.pumpAndSettle();
+      expect(find.text('진화 미리보기'), findsOneWidget);
+      expect(g.stock(83), 1);
+      await tap(tester, '취소');
+      await tap(tester, '돌아가기');
+      await tap(tester, '진화하기');
+      expect(find.text('샤미드'), findsOneWidget);
+      await tester.tap(find.byTooltip('다음 진화 경로'));
+      await tester.pumpAndSettle();
+      expect(find.text('쥬피썬더'), findsOneWidget);
+      await tap(tester, '진화하기');
+      expect(find.text('진화 완료!'), findsOneWidget);
+      expect(g.stock(83), 0);
+      expect(g.stock(84), 1);
+      expect(g.party.map((m) => m.id), [25, 135, 158]);
+      expect(g.evolutionOffer, isNull);
+      await tap(tester, '확인');
+      expect(g.progressEvent, isNull);
+      await tap(tester, '파티로');
+      expect(find.text('진화 가능'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets(
     'Choose a branch, retry saving without spending twice, then offer the next member',

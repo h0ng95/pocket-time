@@ -227,7 +227,7 @@ class _ConsoleState extends State<Console>
   final entrants = <int>[];
   bool gymFromMap = false;
   bool storageFromCenter = false;
-  bool addShedinja = false;
+  _EvolutionChoice? partyEvolution;
   int evolutionIndex = 0;
   bool eventShedinja = false;
   ({int from, Member member, bool extra})? evolutionResult;
@@ -392,7 +392,8 @@ class _ConsoleState extends State<Console>
       backupNotice = '';
       entrants.clear();
       habitatTrail.clear();
-      storageFromCenter = gymFromMap = restocking = addShedinja = false;
+      storageFromCenter = gymFromMap = restocking = false;
+      partyEvolution = null;
       evolutionResult = null;
       lessonSlot = null;
       turnPlayback = null;
@@ -594,6 +595,7 @@ class _ConsoleState extends State<Console>
   void beginExploration() {
     if (g.progressEvent != null ||
         g.evolutionOffer != null ||
+        partyEvolution != null ||
         evolutionResult != null) {
       return;
     }

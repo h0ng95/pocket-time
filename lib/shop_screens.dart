@@ -502,7 +502,6 @@ extension _ShopScreens on _ConsoleState {
             tap = () => refresh(() {
               partySlot = index;
               selectedRoute = route;
-              addShedinja = false;
               tab = 2;
               page = 'evolve';
             });
