@@ -75,7 +75,9 @@ Windows 설치 파일에는 코드 서명이 없어요.
 
 ### macOS
 
-1. [PocketTime-0.4.4-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg)를 내려받아 여세요. macOS 12 이상에서 Apple Silicon과 Intel Mac 모두 같은 파일을 사용해요.
+Apple Silicon과 Intel Mac 모두 같은 DMG를 사용해요. Apple Silicon의 macOS 26에서 실행을 확인했어요. 앱의 최소 버전은 macOS 12로 설정돼 있지만, 포함된 프레임워크 하나가 macOS 13을 지정해 **macOS 12에서의 동작은 아직 확인하지 못했어요.**
+
+1. [PocketTime-0.4.4-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg)를 내려받아 여세요.
 2. **Pocket Time**을 **Applications(응용 프로그램)** 폴더로 드래그하세요.
 3. Finder에서 Pocket Time 디스크를 꺼낸 뒤 응용 프로그램 폴더에서 **Pocket Time**을 여세요.
 

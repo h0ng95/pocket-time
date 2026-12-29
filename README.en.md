@@ -77,7 +77,9 @@ The Windows installer is unsigned.
 
 ### macOS
 
-1. Download and open [PocketTime-0.4.4-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg). The same file works on Apple silicon and Intel Macs running macOS 12 or later.
+The DMG includes both Apple silicon and Intel builds. We tested the app on Apple silicon running macOS 26. The app targets macOS 12, but one bundled framework targets macOS 13. **We haven’t verified compatibility with macOS 12.**
+
+1. Download and open [PocketTime-0.4.4-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg).
 2. Drag **Pocket Time** to the **Applications** folder.
 3. Eject the Pocket Time disk in Finder, then open **Pocket Time** from Applications.
 
