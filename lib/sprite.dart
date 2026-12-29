@@ -105,8 +105,10 @@ class Sprite {
   static Path mask(ByteData pixels, int w, int h, {String? stem}) {
     final outside = Uint8List(w * h);
     final pending = <int>[];
+    final barriers = spriteWhiteBarriers[(stem, w, h)];
     void visit(int i) {
       if (outside[i] != 0 || pixels.getUint32(i * 4) != 0xffffffff) return;
+      if (barriers != null && barriers.contains((i % w, i ~/ w))) return;
       outside[i] = 1;
       pending.add(i);
     }
