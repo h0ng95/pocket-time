@@ -77,7 +77,9 @@ Windows版のインストーラーにはコード署名がありません。
 
 ### macOS
 
-1. [PocketTime-0.4.4-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg) をダウンロードして開きます。macOS 12以降のAppleシリコン搭載MacとIntel搭載Macで同じファイルを使えます。
+Appleシリコン搭載MacとIntel搭載Macで同じDMGを使えます。Appleシリコン搭載MacのmacOS 26で起動を確認しました。アプリの最低動作環境はmacOS 12に設定されていますが、同梱のフレームワークの一つがmacOS 13を指定しています。**macOS 12での動作は未確認です。**
+
+1. [PocketTime-0.4.4-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg) をダウンロードして開きます。
 2. **Pocket Time** を **Applications（アプリケーション）** フォルダにドラッグします。
 3. FinderでPocket Timeのディスクを取り出し、アプリケーションフォルダから **Pocket Time** を開きます。
 
