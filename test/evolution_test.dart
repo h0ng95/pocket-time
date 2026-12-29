@@ -298,12 +298,16 @@ void main() {
     await tap('취소');
     expect(g.caught, isNot(contains(94)));
     expect(Game.read(lib.saved!).stock(-1), 1);
-    await tap('진화 조건 보기');
-    await tap('진화 확정');
+    await tap('진화하기');
+    expect(find.text('진화할 수 있어!'), findsOneWidget);
+    expect(g.party.first.id, 93);
+    expect(g.stock(-1), 1);
+    await tap('진화하기');
     final saved = Game.read(lib.saved!);
     expect(saved.party.first.id, 94);
     expect(saved.stock(-1), 0);
-    expect(find.text('팬텀'), findsOneWidget);
+    expect(find.text('진화 완료!'), findsOneWidget);
+    expect(find.text('고우스트 → 팬텀'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

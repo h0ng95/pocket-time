@@ -162,6 +162,11 @@ extension EvolutionGame on Game {
       m.routes.contains(route) &&
       route.requirements(this, m).every((r) => r.met);
 
+  // Postponement only suppresses automatic prompts. The party always shows
+  // every route whose requirements are currently satisfied.
+  Iterable<Evolution> readyEvolutions(Member m) =>
+      m.routes.where((route) => canEvolve(m, route));
+
   EvolutionOffer? get evolutionOffer =>
       enemy == null && !exploring && !hasResult ? _evolutionOffer : null;
 
@@ -171,7 +176,7 @@ extension EvolutionGame on Game {
     _evolutionOffer = null;
     if (enemy != null || exploring || hasResult) return;
     for (final m in party) {
-      final ready = m.routes.where((route) => canEvolve(m, route)).toList();
+      final ready = readyEvolutions(m).toList();
       final first = ready.indexWhere(
         (r) => !m._deferredTargets.contains(r.target),
       );
@@ -183,11 +188,13 @@ extension EvolutionGame on Game {
     }
   }
 
-  void postponeEvolution() {
+  void postponeEvolution({Member? fromParty}) {
     final offer = evolutionOffer;
-    if (offer == null) return;
-    offer.member._deferredTargets.addAll(offer.routes.map((r) => r.target));
-    _offerEvolution(offer.origin);
+    final member = offer?.member ?? fromParty;
+    if (member == null) return;
+    final routes = offer?.routes ?? readyEvolutions(member);
+    member._deferredTargets.addAll(routes.map((r) => r.target));
+    if (offer != null) _offerEvolution(offer.origin);
   }
 
   bool evolve(Member m, {int? target, bool addShedinja = false}) {

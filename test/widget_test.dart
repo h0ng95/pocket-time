@@ -8,6 +8,58 @@ import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 void main() {
+  testWidgets(
+    'Party HP tracks and right-aligned badges stay in fixed columns',
+    (tester) async {
+      final library = Library(sqlite3.openInMemory())..languageCode = 'ko';
+      addTearDown(library.db.dispose);
+      final game = Game(nowSeconds())
+        ..start(1, 2)
+        ..party.add(
+          Member(133, false, 24 * Member.levelCost, List.filled(6, 15)),
+        )
+        ..party.add(
+          Member(93, false, 99 * Member.levelCost, List.filled(6, 15)),
+        )
+        ..evolutionStock[-1] = 1;
+      game.party.last
+        ..status = Status.paralysis
+        ..damage = 75
+        ..moves.hasNew = true;
+      await tester.pumpWidget(PocketTime(library, game));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('파티'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('새 기술'), findsOneWidget);
+      expect(find.text('진화 가능'), findsOneWidget);
+      expect(find.text('마비'), findsOneWidget);
+      final bars = find.byType(LinearProgressIndicator);
+      expect(bars, findsNWidgets(3));
+      final first = tester.getRect(bars.first);
+      for (final (i, title) in ['★ 파트너', '노말', '독'].indexed) {
+        final m = game.party[i];
+        final track = tester.getRect(bars.at(i));
+        expect(track.left, closeTo(first.left, 0.01));
+        expect(track.right, closeTo(first.right, 0.01));
+        expect(
+          tester.widget<LinearProgressIndicator>(bars.at(i)).value,
+          m.hp / m.maxHp,
+        );
+        final hp = find.text('${m.hp} / ${m.maxHp}');
+        final badge = find
+            .ancestor(of: find.text(title), matching: find.byType(Container))
+            .first;
+        expect(
+          tester.getTopRight(badge).dx,
+          closeTo(tester.getTopRight(hp).dx, 0.01),
+          reason: title,
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('D-pad cycles through available tabs and SELECT opens settings', (
     tester,
   ) async {

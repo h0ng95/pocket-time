@@ -13,7 +13,6 @@ extension _EvolutionScreens on _ConsoleState {
   void previewEvolution(Evolution route) {
     refresh(() {
       selectedRoute = route;
-      addShedinja = false;
       page = 'evolve';
     });
   }
@@ -83,7 +82,7 @@ extension _EvolutionScreens on _ConsoleState {
     final route = selectedRoute;
     final item = route.item;
     final product = evolutionItems[item];
-    final ready = g.canEvolve(m, route) && (!addShedinja || g.canAddShedinja);
+    final ready = g.canEvolve(m, route);
     Widget portrait(int id) => Expanded(
       child: Column(
         children: [
@@ -225,10 +224,6 @@ extension _EvolutionScreens on _ConsoleState {
                   height: 32,
                 ),
               ],
-              if (route.target == 291) ...[
-                gap(8),
-                shedinjaOption(addShedinja, () => addShedinja = !addShedinja),
-              ],
             ],
           ),
         ),
@@ -254,19 +249,8 @@ extension _EvolutionScreens on _ConsoleState {
             Expanded(
               flex: 2,
               child: button(
-                tr('진화 확정'),
-                ready
-                    ? () => act(() {
-                        if (page == 'evolve' &&
-                            g.evolve(
-                              m,
-                              target: route.target,
-                              addShedinja: addShedinja,
-                            )) {
-                          page = 'detail';
-                        }
-                      })
-                    : null,
+                tr('진화하기'),
+                ready ? () => openPartyEvolution(m, route: route) : null,
                 primary: true,
                 height: 34,
               ),

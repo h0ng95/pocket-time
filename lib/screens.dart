@@ -7,6 +7,8 @@ extension _Screens on _ConsoleState {
     bool chosen = false,
     VoidCallback? tap,
   }) {
+    final ready = g.readyEvolutions(m).isNotEmpty;
+    final hasNotice = m.moves.hasNew || m.status != Status.healthy;
     final view = tile(
       Row(
         children: [
@@ -23,30 +25,61 @@ extension _Screens on _ConsoleState {
               children: [
                 Row(
                   children: [
-                    Flexible(child: label(m.name)),
-                    gap(7),
-                    label('Lv.${m.level}', size: 11, color: muted),
-                    const Spacer(),
-                    if (m.moves.hasNew) ...[
-                      label(tr('새 기술'), size: 10, color: gold),
-                      gap(5),
-                    ],
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 6,
+                          children: [
+                            label(m.name),
+                            label('Lv.${m.level}', size: 11, color: muted),
+                            if (ready)
+                              badge(
+                                tr('진화 가능'),
+                                color: const Color(0xff173e34),
+                                textColor: const Color(0xff80edb1),
+                                size: 10,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    gap(5),
                     if (star)
                       badge(tr('★ 파트너'), textColor: gold, size: 10)
                     else
-                      types(catalog[m.id].types),
+                      types(catalog[m.id].types, endPadding: 0),
                   ],
                 ),
-                gap(5),
+                if (hasNotice)
+                  SizedBox(
+                    height: 11,
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        if (m.moves.hasNew)
+                          label(tr('새 기술'), size: 10, color: gold),
+                        if (m.status != Status.healthy)
+                          label(m.status.label, size: 10, color: red),
+                      ],
+                    ),
+                  )
+                else
+                  gap(5),
                 Row(
                   children: [
                     Expanded(child: bar(m.hp / m.maxHp)),
-                    if (m.status != Status.healthy) ...[
-                      gap(6),
-                      label(m.status.label, size: 10, color: gold),
-                    ],
-                    gap(9),
-                    label('${m.hp} / ${m.maxHp}', size: 12),
+                    gap(8),
+                    SizedBox(
+                      width: 68,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: label('${m.hp} / ${m.maxHp}', size: 12),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -54,7 +87,9 @@ extension _Screens on _ConsoleState {
           ),
           gap(),
           if (tap != null)
-            const Icon(Icons.chevron_right, size: 16, color: muted),
+            const Icon(Icons.chevron_right, size: 16, color: muted)
+          else
+            const SizedBox(width: 16),
         ],
       ),
       pad: 5,

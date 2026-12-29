@@ -229,7 +229,7 @@ const messages = <String, (String, String)>{
   "친밀도  {0}": ("Friendship  {0}", "なつき度  {0}"),
   "노력치  {0} / 510": ("EVs  {0} / 510", "努力値  {0} / 510"),
   "배틀을 마치면 파티를 바꿀 수 있어.": ("Finish the battle to change your party.", "バトル終了後に手持ちを変更できます。"),
-  "진화 경로  ·  {0}종": ("Evolutions · {0}", "進化先 · {0}種"),
+  "진화 경로 {0}종": ("Evolutions · {0}", "進化先 · {0}種"),
   "진화 조건 보기": ("Evolution requirements", "進化条件を見る"),
   "현재 파트너": ("Current partner", "現在の相棒"),
   "파트너로 지정": ("Set as partner", "相棒にする"),
@@ -394,7 +394,7 @@ const messages = <String, (String, String)>{
   "배틀을 마친 뒤 진화할 수 있어.": ("Finish your battle to evolve.", "バトル終了後に進化できます。"),
   "센터에서 치료한 뒤 진화할 수 있어.": ("Heal at the Center to evolve.", "センターで回復後に進化できます。"),
   "위의 조건을 충족하면 진화할 수 있어.": ("Meet the requirements above to evolve.", "上の条件を満たすと進化できます。"),
-  "진화 확정": ("Confirm evolution", "進化を確定"),
+  "진화 가능": ("Ready to evolve", "進化可能"),
   // exploration_panel
   "저장 실패 · 다시 시도해 줘": ("Save failed · Try again", "保存失敗 · 再試行してください"),
   "탐험 진행률": ("Expedition progress", "探検の進み具合"),

@@ -10,7 +10,12 @@ extension _AiSettings on _ConsoleState {
       aiMonitor = null;
       return;
     }
+    final fresh = aiMonitor == null;
     final monitor = aiMonitor ??= AiMonitor(aiFolders);
+    if (fresh && g.rewards.aiWindows.isEmpty) {
+      unawaited(monitor.prepare(g.last));
+      return;
+    }
     final poll = monitor.poll(g.rewards.aiWindows);
     if (poll == null) return;
     unawaited(
