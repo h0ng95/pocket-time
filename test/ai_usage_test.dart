@@ -100,6 +100,226 @@ void main() {
     expect((await readAiUsage(folders, spans)).toJson(), [750, 0, 0]);
   });
 
+  test(
+    'Codex with stale mtime pays the 25-minute bonus exactly once',
+    () async {
+      const t = 1700000000;
+      final dir = logs();
+      final folders = {AiTool.codex: dir.path};
+      final file = File(path.join(dir.path, 'rollout-test.jsonl'));
+      final old = DateTime.parse(stamp(t - 60));
+      file.writeAsStringSync('${codex(t - 90, 12345, total: 12345)}\n');
+      file.setLastModifiedSync(old);
+
+      final g = Game(t)
+        ..start(0, 0)
+        ..aiTools = 1
+        ..startExploration();
+      final monitor = AiMonitor(folders);
+      await monitor.prepare(t);
+      g.tick(t + 10);
+      await monitor.poll(g.rewards.aiWindows);
+      expect(monitor.current!.total, 0);
+      file.writeAsStringSync(
+        '${codex(t + 14, 90989, total: 103334)}\n',
+        mode: FileMode.append,
+      );
+      file.setLastModifiedSync(old);
+      for (final delta in [20, 30]) {
+        g.tick(t + delta);
+        await monitor.poll(g.rewards.aiWindows);
+        expect(monitor.current!.toJson(), [90989, 0, 0]);
+      }
+
+      g.tick(t + 1500);
+      final usage = await readAiUsage(folders, g.rewards.aiWindows);
+      expect(usage.codex, 90989);
+      expect(g.settleAi(usage), isTrue);
+      expect(g.settleAi(usage), isFalse);
+      expect(g.rewards.partnerXp, 6075);
+    },
+  );
+
+  test(
+    'First poll keeps the start second and late appends in both tools',
+    () async {
+      final c = logs(), a = logs();
+      final folders = {AiTool.codex: c.path, AiTool.claude: a.path};
+      final old = DateTime.parse(stamp(60));
+      final session = File(path.join(c.path, 'rollout-live.jsonl'));
+      final project = File(path.join(a.path, 'session.jsonl'));
+      final monitor = AiMonitor(folders);
+      // These rows arrived before the background preparation got CPU time.
+      write(c, 'rollout-live.jsonl', [
+        codex(99, 1000, total: 1000),
+        codex(100, 10, total: 1010),
+        '',
+      ]);
+      write(a, 'session.jsonl', [
+        claude(99, 'old', 50),
+        claude(101, 'old', 50),
+        '',
+      ]);
+      session.setLastModifiedSync(old);
+      project.setLastModifiedSync(old);
+      await monitor.prepare(100);
+      expect(monitor.current, isNull);
+      session.writeAsStringSync(
+        '${codex(105, 20, total: 1030)}\n',
+        mode: FileMode.append,
+      );
+      session.setLastModifiedSync(old);
+      final partial = claude(105, 'new', 100);
+      project.writeAsStringSync(
+        partial.substring(0, 30),
+        mode: FileMode.append,
+      );
+      project.setLastModifiedSync(old);
+      write(c, 'rollout-new.jsonl', [codex(106, 300), '']);
+      await monitor.poll([(from: 100, to: 110, tools: 3)]);
+      expect(monitor.current!.toJson(), [330, 0, 0]);
+      project.writeAsStringSync(
+        '${partial.substring(30)}\n$partial\n',
+        mode: FileMode.append,
+      );
+      project.setLastModifiedSync(old);
+      final spans = [(from: 100, to: 120, tools: 3)];
+      await monitor.poll(spans);
+      expect(monitor.current!.toJson(), [330, 100, 0]);
+      expect((await readAiUsage(folders, spans)).toJson(), [330, 100, 0]);
+    },
+  );
+
+  test(
+    'Same-size replacement with an unchanged mtime invalidates the cursor',
+    () async {
+      final root = logs();
+      final file = File(path.join(root.path, 'rollout-same.jsonl'));
+      final folders = {AiTool.codex: root.path};
+      final monitor = AiMonitor(folders);
+      for (final amount in [100, 200]) {
+        file.writeAsStringSync('${codex(101, amount)}\n');
+        file.setLastModifiedSync(DateTime.parse(stamp(80)));
+        await monitor.poll([(from: 100, to: 100 + amount ~/ 10, tools: 1)]);
+        expect(monitor.current!.toJson(), [amount, 0, 0]);
+      }
+      file.writeAsStringSync('${codex(102, 300)}\n${codex(104, 400)}\n');
+      file.setLastModifiedSync(DateTime.parse(stamp(80)));
+      await monitor.poll([(from: 100, to: 130, tools: 1)]);
+      expect(monitor.current!.toJson(), [700, 0, 0]);
+    },
+  );
+
+  test(
+    'Restart without preview uses saved windows through the last active second',
+    () async {
+      final root = logs();
+      final folders = {
+        AiTool.codex: root.path,
+        AiTool.claude: path.join(root.path, 'missing'),
+      };
+      final g = Game(100)
+        ..start(0, 0)
+        ..aiTools = 3
+        ..adjustFocus(-20)
+        ..startExploration()
+        ..tick(115);
+      write(root, 'rollout-live.jsonl', [codex(99, 400), codex(105, 100), '']);
+      final monitor = AiMonitor(folders);
+      await monitor.poll(g.rewards.aiWindows);
+      expect(monitor.current!.toJson(), [100, 0, 2]);
+      g
+        ..pauseExploration()
+        ..tick(145);
+      final loaded = Game.read(g.encode())
+        ..aiTools = 3
+        ..startExploration()
+        ..tick(430);
+      final file = File(path.join(root.path, 'rollout-live.jsonl'));
+      file.writeAsStringSync(
+        [
+          codex(115, 800),
+          codex(144, 900),
+          codex(145, 200),
+          codex(429, 700),
+          codex(430, 500),
+        ].join('\n'),
+        mode: FileMode.append,
+      );
+      file.setLastModifiedSync(DateTime.parse(stamp(60)));
+      final finished = Game.read(loaded.encode());
+      expect(finished.rewards.aiWindows, [
+        (from: 100, to: 115, tools: 3),
+        (from: 145, to: 430, tools: 3),
+      ]);
+      final usage = await readAiUsage(folders, finished.rewards.aiWindows);
+      expect(usage.toJson(), [1000, 0, 2]);
+      expect(finished.settleAi(usage), isTrue);
+      expect(finished.rewards.partnerXp, 972);
+      expect(Game.read(finished.encode()).settleAi(usage), isFalse);
+    },
+  );
+
+  test(
+    'A late pre-start row cannot hide usage in the preceding block',
+    () async {
+      final root = logs();
+      write(root, 'rollout-delayed.jsonl', [
+        'x' * 150000,
+        codex(90, 100, total: 100),
+        codex(105, 200, total: 300),
+        'x\n' * 35000,
+        codex(95, 50, total: 350),
+        '',
+      ]);
+      final usage = await readAiUsage(
+        {AiTool.codex: root.path},
+        [(from: 100, to: 110, tools: 1)],
+      );
+      expect(usage.toJson(), [200, 0, 0]);
+    },
+  );
+
+  test(
+    'Mixed archives recover the preceding total without reading all history',
+    () async {
+      final root = logs();
+      final folders = {AiTool.codex: root.path};
+      final filler = '${'x' * 1023}\n' * 1024;
+      for (var n = 0; n < 4; n++) {
+        write(root, 'rollout-old-$n.jsonl', [
+          filler,
+          codex(51, 100, total: 100),
+          '',
+        ]);
+      }
+      final file = File(path.join(root.path, 'rollout-active.jsonl'));
+      final base = codex(90, 100, total: 100);
+      // An older total can precede several entire blocks without a usage row.
+      final current = codex(105, 999, total: 125);
+      file.writeAsStringSync('$filler$base\n${' ' * 150000}\n$current\n');
+      file.setLastModifiedSync(DateTime.parse(stamp(50)));
+      final reads = <int>[];
+      final monitor = AiMonitor(folders, onBytesRead: reads.add);
+      await monitor.poll([(from: 100, to: 110, tools: 1)]);
+      expect(monitor.current!.toJson(), [25, 0, 0]);
+      file.writeAsStringSync(
+        '${codex(111, 50, total: 175)}\n',
+        mode: FileMode.append,
+      );
+      file.setLastModifiedSync(DateTime.parse(stamp(50)));
+      final spans = [(from: 100, to: 120, tools: 1)];
+      await monitor.poll(spans);
+      expect(monitor.current!.toJson(), [75, 0, 0]);
+      final settled = await readAiUsage(folders, spans, onBytesRead: reads.add);
+      expect(settled.toJson(), [75, 0, 0]);
+      expect(reads, hasLength(3));
+      expect(reads[0], lessThan(2 * 1024 * 1024));
+      expect(reads[1], lessThan(16 * 1024));
+      expect(reads[2], lessThan(2 * 1024 * 1024));
+    },
+  );
+
   test('Preview retries failed tools and delayed events without duplicating requests', () async {
     final c = logs(), a = logs();
     final folders = {AiTool.codex: c.path, AiTool.claude: a.path};
