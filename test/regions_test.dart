@@ -32,7 +32,7 @@ void main() {
     final rng = Draw();
     final g = Game(0, random: rng)
       ..start(0, 0)
-      ..tickets = 20;
+      ..tickets = Game.ticketCap;
     expect(g.wildLevels, (low: 4, high: 5));
     final strongest = Member.roll(158, rng, level: 19);
     strongest.damage = strongest.maxHp;
@@ -220,7 +220,7 @@ void main() {
       final rng = Draw();
       final g = Game(0, random: rng)
         ..start(0, 0)
-        ..tickets = 20;
+        ..tickets = Game.ticketCap;
       for (final (roll, index) in [
         (11, 0),
         (12, 1),
@@ -252,6 +252,89 @@ void main() {
     },
   );
 
+  test(
+    'Wild and guaranteed Legendaries use distinct floors and the same cap',
+    () {
+      for (final (peak, wild, fixed) in [
+        (5, 50, 65),
+        (50, 50, 65),
+        (58, 58, 65),
+        (65, 65, 65),
+        (74, 74, 74),
+        (80, 80, 80),
+        (100, 80, 80),
+      ]) {
+        final rng = Draw()..legend = 0;
+        final strongest = Member.roll(158, rng, level: peak);
+        strongest.damage = strongest.maxHp;
+        final g = Game(0, random: rng)
+          ..start(0, 0)
+          ..party.add(strongest)
+          ..box.add(Member.roll(149, rng, level: 100))
+          ..badges[0] = 8
+          ..selectArea(0, 6)
+          ..encounter();
+        expect(g.enemy!.id, 144);
+        expect(g.enemy!.level, wild, reason: 'Wild at Lv.$peak');
+        g.run();
+        expect(g.specialLevel(144), fixed);
+        g.encounter(target: 144);
+        expect(g.enemy!.level, fixed, reason: 'Guaranteed at Lv.$peak');
+        g
+          ..run()
+          ..caught.addAll([144, 145, 146])
+          ..tickets = 5
+          ..encounter(target: 151);
+        expect(g.enemy!.level, 80);
+        expect(g.tickets, 0);
+      }
+    },
+  );
+
+  test(
+    'A wild Legendary keeps its rolled level through reload and capture',
+    () {
+      final g = Game(0, random: Draw()..legend = 0)
+        ..start(0, 0)
+        ..badges[0] = 6
+        ..selectArea(0, 6);
+      g.party.first.earn(53 * Member.levelCost);
+      g.encounter();
+      expect(g.enemy!.level, 58);
+      g.party.first.earn(30 * Member.levelCost);
+      final resumed = Game.read(g.encode());
+      final wild = resumed.enemy!;
+      expect(wild.level, 58);
+      wild.damage = wild.maxHp - 1;
+      resumed.balls[2] = 1;
+      final odds = resumed.capture(2);
+      resumed.field.seed = Iterable<int>.generate(1000)
+          .firstWhere((seed) => odds.succeeds(Random(seed)));
+      resumed.toss(2);
+      expect(resumed.party.last, same(wild));
+      final caught = Game.read(resumed.encode()).party.last;
+      expect((caught.id, caught.level), (144, 58));
+    },
+  );
+
+  test('Active and failed guaranteed encounters keep their original level', () {
+    final g = Game(0, random: Draw())
+      ..start(0, 0)
+      ..badges[0] = 8
+      ..encounter(target: 144);
+    final iv = g.enemy!.iv;
+    g.party.first.earn(99 * Member.levelCost);
+    final active = Game.read(g.encode());
+    expect(active.enemy!.level, 65);
+    active.run();
+    final retry = Game.read(active.encode())..tick(86400);
+    expect(retry.specialLevel(144), 65);
+    expect(retry.specialLevel(145), 80);
+    retry.encounter(target: 144);
+    expect(retry.enemy!.level, 65);
+    expect(retry.enemy!.iv, iv);
+  });
+
   test('One of 200 legendary rolls wins, independent of ordinary weights', () {
     final rng = Draw();
     final g = Game(0, random: rng)..start(0, 0);
@@ -266,7 +349,7 @@ void main() {
       if (rankOf(g.enemy!.id) == 1) {
         legends++;
         expect(g.enemy!.id, 144);
-        expect(g.enemy!.level, 65);
+        expect(g.enemy!.level, 80);
       }
       g.run();
     }
@@ -298,6 +381,44 @@ void main() {
     expect(restored.researchEncounter(), isFalse);
     expect(restored.free, isTrue);
   });
+
+  testWidgets(
+    'Map, lab and special encounter previews reflect the current rules',
+    (tester) async {
+      final db = Library(sqlite3.openInMemory())..languageCode = 'ko';
+      addTearDown(db.db.dispose);
+      final g = Game(nowSeconds())
+        ..start(0, 0)
+        ..tickets = 12
+        ..badges[0] = 8
+        ..caught.addAll([144, 145, 146])
+        ..encounter(target: 144)
+        ..run();
+      g.party.first.earn(67 * Member.levelCost);
+      await tester.pumpWidget(PocketTime(db, g));
+      await tester.pumpAndSettle();
+      Future<void> tap(String text) async {
+        await tester.tap(find.text(text).first);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      expect(find.text('12 / 10'), findsOneWidget);
+      await tap('관동 · 1번도로  ›');
+      await tap('쌍둥이섬');
+      expect(find.byTooltip('전설 Lv.72 · 1종 합산 · 각 0.500%'), findsOneWidget);
+      await tap('배틀로');
+      expect(find.textContaining('10장 미만부터 적립'), findsOneWidget);
+      await tap('연구소');
+      expect(find.text('조우권  12 / 10'), findsOneWidget);
+      await tap('돌아가기');
+      await tap('전설 · 환상 조우');
+      expect(find.text('전설 · Lv.65'), findsOneWidget);
+      expect(find.text('전설 · Lv.72'), findsNWidgets(3));
+      expect(find.text('환상 · Lv.80'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('Map locks, silhouettes, progress, switching and lab UI', (
     tester,

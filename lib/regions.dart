@@ -39,10 +39,20 @@ class Habitat {
 extension Exploration on Game {
   Habitat get habitat => habitats[region][area];
 
+  int get _partyPeak =>
+      party.fold<int>(1, (level, m) => max(level, m.permanentLevel));
+
+  int get wildLegendaryLevel => _partyPeak.clamp(50, 80);
+
+  // A guaranteed encounter keeps its original roll through saves and retries.
+  int specialLevel(int id) =>
+      fixed[id]?.permanentLevel ??
+      (rankOf(id) == 2 ? 80 : _partyPeak.clamp(65, 80));
+
   /// Inclusive range for the next ordinary encounter, before rolling a species.
   ({int low, int high}) get wildLevels {
     final base = 1 + area * 8;
-    final peak = party.fold(1, (level, m) => max(level, m.permanentLevel));
+    final peak = _partyPeak;
     // An area above the party's level retains its original three levels.
     if (peak < base) return (low: base, high: base + 2);
     return (low: max(base, peak * 4 ~/ 5), high: peak);

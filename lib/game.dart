@@ -246,6 +246,9 @@ enum ExplorationState { ready, running, paused, completed }
 
 class Game {
   Game(this.last, {Random? random}) : rng = random ?? Random();
+  static const ticketCap = 10;
+  static const ticketInterval = 20 * 60;
+  bool get ticketsFull => tickets >= ticketCap;
   final Random rng;
   int last,
       region = 0,
@@ -411,9 +414,13 @@ class Game {
     pointTime += seconds;
     points += 10 * (pointTime ~/ 300);
     pointTime %= 300;
-    ticketTime += seconds;
-    tickets = min(20, tickets + ticketTime ~/ 1200);
-    ticketTime = tickets == 20 ? 0 : ticketTime % 1200;
+    // Older saves may have up to 20 tickets and a partially earned ticket.
+    // Freeze both while full. Only a newly reached cap discards excess time.
+    if (!ticketsFull) {
+      ticketTime += seconds;
+      tickets = min(ticketCap, tickets + ticketTime ~/ ticketInterval);
+      ticketTime = ticketsFull ? 0 : ticketTime % ticketInterval;
+    }
     if (aiTools != 0) {
       rewards._recordAiTime(previous, previous + seconds, aiTools);
     }
@@ -512,7 +519,7 @@ class Game {
       tickets -= specialCost(target);
       enemy = fixed.putIfAbsent(
         target,
-        () => Member.roll(target, rng, level: rankOf(target) == 1 ? 65 : 80),
+        () => Member.roll(target, rng, level: specialLevel(target)),
       )..heal();
     } else if (trainer) {
       final stage = badges[region];
@@ -535,7 +542,7 @@ class Game {
       enemy = Member.roll(
         id,
         rng,
-        level: rankOf(id) == 1 ? 65 : _drawWildLevel(),
+        level: rankOf(id) == 1 ? wildLegendaryLevel : _drawWildLevel(),
       );
     }
     _beginBattle(trainer: false, fixedEncounter: target != null);

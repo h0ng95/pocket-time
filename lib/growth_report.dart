@@ -191,7 +191,7 @@ class _GrowthReportState extends State<_GrowthReport> {
     final hint = game.nextEvolutionHint(m);
     final learned = rewards.growth.values.expand((r) => r.learned).toList();
     final others = learned.length - (result?.learned.length ?? 0);
-    final tickets = rewards.tickets == 0 && game.tickets == 20
+    final tickets = rewards.tickets == 0 && game.ticketsFull
         ? tr('가득 참')
         : tr('+{0}장', [rewards.tickets]);
     Widget prize(IconData icon, Color color, String name, String amount) =>

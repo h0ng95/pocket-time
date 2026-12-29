@@ -194,6 +194,7 @@ class _ConsoleState extends State<Console>
   bool gameVisible = true;
   bool compact = false;
   late Game g = widget.game;
+  String get ticketCount => '${g.tickets} / ${Game.ticketCap}';
   late final aiFolders = lib.aiFolders;
   final aiStatus = <AiTool, String>{};
   ExplorationRewards? scanning;
@@ -692,7 +693,7 @@ class _ConsoleState extends State<Console>
                             color: gold,
                           ),
                           gap(5),
-                          label('${g.tickets} / 20', size: 12),
+                          label(ticketCount, size: 12),
                           gap(12),
                         ],
                         click(
