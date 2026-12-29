@@ -152,6 +152,48 @@ void main() {
       }
     },
   );
+  test('Enclosed gaps are clear without erasing nearby details', () async {
+    for (final (stem, (x, y), (dx, dy)) in [
+      ('092', (19, 12), (11, 10)), // Gas, eye
+      ('105z', (20, 15), (12, 8)), // Arm and tail, skull
+      ('110', (25, 16), (19, 10)), // Smoke, eye
+      ('257x', (5, 14), (5, 17)), // Flame, claw
+      ('384x', (11, 4), (21, 13)), // Streamer, body marking
+      ('390', (12, 13), (8, 12)), // Tail flame, eye
+      ('479', (19, 19), (22, 20)), // Arm gap, lightning
+      ('479x1', (23, 13), (12, 11)), // Arm gap, eye
+      ('479x2', (22, 15), (11, 10)), // Hose gap, eye
+      ('479x3', (4, 10), (12, 11)), // Left arm gap, eye
+      ('479x3', (22, 17), (7, 9)), // Right arm gap, eye
+      ('479x5', (4, 22), (10, 12)), // Lower gap, eye
+      ('479x5', (6, 23), (9, 16)), // Lower gap, tooth
+    ]) {
+      final sprite = await Sprite.load('assets/partners/$stem.png');
+      final gap = ui.Offset(x + 0.5, y + 0.5);
+      final detail = ui.Offset(dx + 0.5, dy + 0.5);
+      expect(sprite.silhouette.contains(gap), isFalse, reason: stem);
+      expect(sprite.silhouette.contains(detail), isTrue, reason: stem);
+    }
+  });
+  test(
+    'Dragonair keeps its white wing without filling the background',
+    () async {
+      final sprite = await Sprite.load('assets/partners/148.png');
+      for (final image in [sprite.image, sprite.shinyImage]) {
+        final data = (await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        int pixel(int x, int y) => data.getUint32(4 * (y * image.width + x));
+        expect(pixel(17, 2), 0xffffffff); // Opening at the wing tip
+        expect(pixel(18, 4), 0xffffffff);
+        expect(pixel(15, 8), 0xffffffff);
+        expect(pixel(16, 9), 0xffffffff); // Base
+        expect(pixel(16, 2), 0);
+        expect(pixel(15, 4), 0);
+        expect(pixel(19, 9), 0);
+      }
+    },
+  );
   test('Sizes and special encounter groups', () {
     expect([1, 2, 3, 4, 5, 6, 25, 26, 143].map(battleSize), [
       56,
