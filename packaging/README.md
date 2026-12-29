@@ -1,6 +1,6 @@
 # Pocket Time 설치 파일 만들기
 
-[v0.4.3 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.3)에서 Windows x64 설치 파일과 macOS 유니버설 DMG를 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 패키지를 만들고 검사한다. 릴리스 게시, 배포용 인증서 서명과 macOS 공증은 별도 단계다.
+[v0.4.4 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.4)에서 Windows x64 설치 파일과 macOS 유니버설 DMG를 제공한다. 버전은 `pubspec.yaml`에서 관리한다. 저장 형식은 버전 7, 내보내는 백업 형식은 버전 1이다. 아래 스크립트는 패키지를 만들고 검사한다. 릴리스 게시, 배포용 인증서 서명과 macOS 공증은 별도 단계다.
 
 ## v0.4.0 이후 업데이트용 릴리스
 
