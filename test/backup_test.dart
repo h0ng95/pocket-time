@@ -101,6 +101,17 @@ void main() {
     expect((running.sessions, running.tickets, running.points), (1, 1, 250));
   });
 
+  test('Legacy balances up to twenty survive backup and restore', () async {
+    for (final n in [10, 11, 20]) {
+      game.tickets = n;
+      final backup = await GameBackup.decode(lib.backupBytes(game));
+      final restored = lib.restore(backup, game, 2000)
+        ..startExploration()
+        ..tick(3500);
+      expect((restored.tickets, restored.rewards.tickets), (n, 0));
+    }
+  });
+
   test('Every gym roster and pending battle can be backed up', () async {
     for (final gym in gyms) {
       game = Game(100, random: Random(gym.id))
@@ -130,6 +141,9 @@ void main() {
       },
       {
         'game': jsonEncode({...jsonDecode(before) as Map, 'active': 4}),
+      },
+      {
+        'game': jsonEncode({...jsonDecode(before) as Map, 'tickets': 21}),
       },
       {
         'images': [

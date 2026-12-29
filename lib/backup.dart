@@ -57,12 +57,13 @@ class GameBackup {
           g.balls.length == prices.length &&
           g.balls.every((n) => n >= 0) &&
           g.tickets >= 0 &&
+          // Backups can still contain the previous maximum of 20.
           g.tickets <= 20 &&
           g.points >= 0 &&
           g.pointTime >= 0 &&
           g.pointTime < 300 &&
           g.ticketTime >= 0 &&
-          g.ticketTime < 1200 &&
+          g.ticketTime < Game.ticketInterval &&
           g.focusMinutes >= 5 &&
           g.focusMinutes <= 120 &&
           g.focus > 0 &&

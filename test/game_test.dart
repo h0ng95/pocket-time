@@ -125,10 +125,10 @@ void main() {
     expect(paused.focus, 230);
     data['focusing'] = true;
     final running = Game.read(jsonEncode(data))..tick(50000);
-    expect((running.points, running.tickets, running.sessions), (505, 13, 4));
+    expect((running.points, running.tickets, running.sessions), (505, 12, 4));
     expect(
       (running.party.single.xp, running.pointTime, running.ticketTime),
-      (621, 0, 0),
+      (621, 0, 970),
     );
   });
   test('Only one ticket spent on resume, and center cannot interrupt', () {

@@ -44,6 +44,7 @@ void main() {
       ..tick(1800);
     final done = Game.read(saved.encode());
     final r = done.rewards;
+    expect(done.tickets, 20);
     expect((r.partnerXp, r.points, r.tickets, r.friendship), (4050, 125, 0, 2));
     expect((done.points, done.party.first.xp - starterXp), (105, 4092));
     done.startExploration();
@@ -77,7 +78,7 @@ void main() {
         }
         g.tick(day * 86400);
         g = Game.read(g.encode());
-        expect(g.tickets, 20);
+        expect(g.tickets, 10);
         expect(g.points, (960 + 480 * 3) * day);
         expect(g.sessions, 4 * day);
         expect(g.party.first.bond, 86400 * day);
@@ -141,16 +142,63 @@ void main() {
   test('Ticket cap discards excess time while other rewards continue', () {
     final g = Game(0)
       ..start(1, 2)
-      ..tickets = 19
+      ..tickets = 9
       ..startExploration()
       ..tick(1500);
-    expect((g.tickets, g.ticketTime, g.points), (20, 0, 125));
+    expect((g.tickets, g.ticketTime, g.points), (10, 0, 125));
+    expect(g.rewards.tickets, 1);
     g.acknowledgeExploration();
     g.tickets--;
     g.startExploration();
     g.tick(2699);
-    expect(g.tickets, 19);
+    expect(g.tickets, 9);
     g.tick(2700);
-    expect(g.tickets, 20);
+    expect(g.tickets, 10);
+  });
+
+  test('Long ticks cap at ten and credit only the available slots', () {
+    final g = Game(0)
+      ..start(0, 0)
+      ..adjustFocus(95)
+      ..startExploration()
+      ..tick(7200);
+    expect((g.tickets, g.rewards.tickets), (6, 6));
+    g
+      ..acknowledgeExploration()
+      ..startExploration()
+      ..tick(11999);
+    expect((g.tickets, g.ticketTime), (9, 1199));
+    g.tick(12000);
+    expect((g.tickets, g.ticketTime), (10, 0));
+    g.tick(14400);
+    expect((g.tickets, g.ticketTime, g.rewards.tickets), (10, 0, 4));
+  });
+
+  test('Legacy tickets and partial time wait until fewer than ten remain', () {
+    final g = Game(0)
+      ..start(0, 0)
+      ..free = false
+      ..tickets = 11
+      ..ticketTime = 970
+      ..startExploration()
+      ..tick(600)
+      ..pauseExploration();
+    expect((g.tickets, g.ticketTime, g.rewards.tickets), (11, 970, 0));
+    g
+      ..encounter()
+      ..run()
+      ..startExploration()
+      ..tick(900)
+      ..pauseExploration();
+    expect((g.tickets, g.ticketTime, g.rewards.tickets), (10, 970, 0));
+    final restored = Game.read(g.encode())
+      ..encounter()
+      ..run()
+      ..startExploration()
+      ..tick(1129);
+    expect((restored.tickets, restored.ticketTime), (9, 1199));
+    restored.tick(1130);
+    expect((restored.tickets, restored.ticketTime), (10, 0));
+    expect(restored.rewards.tickets, 1);
   });
 }

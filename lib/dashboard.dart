@@ -342,9 +342,11 @@ extension _Dashboard on _ConsoleState {
             size: 11,
           ),
           label(
-            g.tickets == 20
+            g.ticketsFull
                 ? tr('조우권 가득 참')
-                : tr('다음 조우권  {0}', [clockText(1200 - g.ticketTime)]),
+                : tr('다음 조우권  {0}', [
+                    clockText(Game.ticketInterval - g.ticketTime),
+                  ]),
             size: 11,
             color: muted,
           ),

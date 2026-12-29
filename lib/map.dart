@@ -191,7 +191,8 @@ extension _ExplorationScreens on _ConsoleState {
                       ),
                     if (h.legends.isNotEmpty)
                       Tooltip(
-                        message: tr('전설 Lv.65 · {0}종 합산 · 각 {1}%', [
+                        message: tr('전설 Lv.{0} · {1}종 합산 · 각 {2}%', [
+                          g.wildLegendaryLevel,
                           h.legends.length,
                           (h.legendPercent / h.legends.length).toStringAsFixed(
                             3,
@@ -297,7 +298,7 @@ extension _ExplorationScreens on _ConsoleState {
             size: 12,
             color: gold,
           ),
-          label(tr('조우권  {0} / 20', [g.tickets]), size: 12, color: mint),
+          label(tr('조우권  {0}', [ticketCount]), size: 12, color: mint),
         ]),
         gap(8),
         button(

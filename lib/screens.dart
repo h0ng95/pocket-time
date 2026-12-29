@@ -324,6 +324,21 @@ extension _Screens on _ConsoleState {
     );
   }
 
+  String get _ticketHint {
+    if (g.tickets > Game.ticketCap) {
+      return tr('   ·   {0}장 미만부터 적립', [Game.ticketCap]);
+    }
+    if (g.ticketsFull) return '';
+    if (g.exploring) {
+      return tr('   ·   다음 {0}', [
+        clockText(Game.ticketInterval - g.ticketTime),
+      ]);
+    }
+    return g.exploration == ExplorationState.paused
+        ? tr('   ·   탐험 일시 정지')
+        : tr('   ·   탐험 20분마다 1장');
+  }
+
   Widget battle() {
     if (turnPlayback case final steps?) return replayTurn(steps);
     final foe = g.enemy;
@@ -372,7 +387,12 @@ extension _Screens on _ConsoleState {
                                         : '???',
                                   ),
                                   label(
-                                    rankOf(i) == 2 ? tr('환상') : tr('전설'),
+                                    [
+                                      rankOf(i) == 2 ? tr('환상') : tr('전설'),
+                                      if (g.unlocked(i) &&
+                                          !g.completed.contains(i))
+                                        'Lv.${g.specialLevel(i)}',
+                                    ].join(' · '),
                                     color: gold,
                                     size: 12,
                                   ),
@@ -400,6 +420,7 @@ extension _Screens on _ConsoleState {
                             ),
                           ],
                         ),
+                        pad: 9,
                       ),
                     ),
                 ],
@@ -451,16 +472,7 @@ extension _Screens on _ConsoleState {
           gap(8),
           Center(
             child: label(
-              tr('조우권  {0} / 20{1}', [
-                g.tickets,
-                g.tickets == 20
-                    ? ""
-                    : g.exploring
-                    ? tr('   ·   다음 {0}', [clockText(1200 - g.ticketTime)])
-                    : g.exploration == ExplorationState.paused
-                    ? tr('   ·   탐험 일시 정지')
-                    : tr('   ·   탐험 20분마다 1장'),
-              ]),
+              tr('조우권  {0}', [ticketCount]) + _ticketHint,
               size: 12,
               color: muted,
             ),
