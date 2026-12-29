@@ -120,8 +120,7 @@ AiUsage _collect(
           final stat = file.statSync();
           if (stat.type != FileSystemEntityType.file) {
             unavailable |= tool.bit;
-          } else if (stat.modified.millisecondsSinceEpoch >=
-              windows.first.from * 1000) {
+          } else {
             files[file.path] = stat;
           }
         } on FileSystemException {
@@ -130,7 +129,12 @@ AiUsage _collect(
       }
       // Rotation or replacement invalidates cross-file duplicate tracking.
       if (count.changed(files)) count = _UsageCounter(tool, windows);
-      for (final file in files.entries) {
+      // Windows can keep the old modification time while a writer holds the
+      // log open. Use it only to prioritize reads within the time budget.
+      // The timestamp on each event determines eligibility.
+      final newestFirst = files.entries.toList()
+        ..sort((a, b) => b.value.modified.compareTo(a.value.modified));
+      for (final file in newestFirst) {
         if (clock.elapsedMilliseconds >= deadline) break;
         try {
           final cursor = cache == null

@@ -73,6 +73,33 @@ Library memory() {
 }
 
 void main() {
+  test('Open logs can grow with a stale modification time', () async {
+    final dir = logs();
+    final folders = {AiTool.codex: dir.path};
+    final live = AiMonitor(folders);
+    const start = 1700000000;
+    final stale = DateTime.fromMillisecondsSinceEpoch((start - 60) * 1000);
+    final file = File(path.join(dir.path, 'rollout-open.jsonl'));
+    write(dir, 'rollout-open.jsonl', [
+      codex(start - 1, 8000, total: 8000),
+      codex(start + 3, 500, total: 8500),
+      '',
+    ]);
+    file.setLastModifiedSync(stale);
+    await live.poll([(from: start, to: start + 10, tools: 1)]);
+    expect(live.current!.toJson(), [500, 0, 0]);
+
+    file.writeAsStringSync(
+      '${codex(start + 15, 250, total: 8750)}\n',
+      mode: FileMode.append,
+    );
+    file.setLastModifiedSync(stale);
+    final spans = [(from: start, to: start + 20, tools: 1)];
+    await live.poll(spans);
+    expect(live.current!.toJson(), [750, 0, 0]);
+    expect((await readAiUsage(folders, spans)).toJson(), [750, 0, 0]);
+  });
+
   test('Preview retries failed tools and delayed events without duplicating requests', () async {
     final c = logs(), a = logs();
     final folders = {AiTool.codex: c.path, AiTool.claude: a.path};
