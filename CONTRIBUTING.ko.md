@@ -1,6 +1,6 @@
 # 포켓타임 기여 가이드
 
-**한국어** · [English](CONTRIBUTING.md) · [日本語](CONTRIBUTING.ja.md) · [포켓타임 소개](README.md)
+**한국어** · [English](CONTRIBUTING.md) · [日本語](CONTRIBUTING.ja.md) · [포켓타임 소개](README.ko.md)
 
 버그를 재현해 주거나 번역 한 줄을 다듬는 것도 큰 도움이 돼요. 이슈와 풀 리퀘스트(PR)는 한국어, 영어, 일본어 중 편한 언어로 작성해 주세요.
 
@@ -21,7 +21,7 @@
 
 ## 로컬 검사
 
-프로젝트 루트에서 [FVM](https://fvm.app/)으로 [지정된 Flutter 버전](.fvmrc)을 사용하세요. [Windows와 macOS 실행 방법](README.md#소스에서-직접-실행)도 참고하세요.
+프로젝트 루트에서 [FVM](https://fvm.app/)으로 [지정된 Flutter 버전](.fvmrc)을 사용하세요. [Windows와 macOS 실행 방법](README.ko.md#소스에서-직접-실행)도 참고하세요.
 
 ```sh
 fvm install

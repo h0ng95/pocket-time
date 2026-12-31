@@ -1,6 +1,6 @@
 # 포켓타임 플레이 가이드
 
-[포켓타임 소개](../README.md) · [화면 모음](../design/screens/README.md) · [개발 환경과 빌드](DEVELOPMENT.md)
+[포켓타임 소개](../README.ko.md) · [화면 모음](../design/screens/README.md) · [개발 환경과 빌드](DEVELOPMENT.md)
 
 | 궁금한 내용 | 바로 가기 |
 | --- | --- |

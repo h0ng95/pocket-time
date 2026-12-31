@@ -1,6 +1,6 @@
 # 체육관 32곳과 출전 명단
 
-[게임 안내](../README.md) · [탐험 구역](ENCOUNTERS.md) · [경기 규칙](../PLAN.md#9-체육관-관장전) · [배지함](../design/screens/gym_badges_full.png)
+[게임 안내](../README.ko.md) · [탐험 구역](ENCOUNTERS.md) · [경기 규칙](../PLAN.md#9-체육관-관장전) · [배지함](../design/screens/gym_badges_full.png)
 
 지방별로 한 작품의 첫 배지전을 기준으로 삼았다. 아래 관장 이름을 누르면 작품별 출전 기록을 볼 수 있다. 배지 표기는 [한국어 배지 목록](https://www.namu.moe/w/%EC%B2%B4%EC%9C%A1%EA%B4%80%20%EB%B0%B0%EC%A7%80)과 대조했다. 배지 그림은 사용자가 제공한 표의 앞 네 지방에서 가져왔다. [기본 배지 데이터](../assets/badges.rgb.gz)는 관동·성도·호연·신오 순으로 8개씩 묶은 원본 RGB 픽셀이다. [표시 코드](../lib/badge_sprites.dart)가 각 칸의 배경색을 투명하게 처리한다. 표의 번호는 폴더에서 그림을 가져올 때 쓰는 번호다.
 

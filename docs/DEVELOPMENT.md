@@ -1,6 +1,6 @@
 # 포켓타임 개발 가이드
 
-[포켓타임 소개](../README.md) · [플레이 가이드](PLAY.md) · [설치 파일 만들기](../packaging/README.md) · [로드맵](../ROADMAP.md)
+[포켓타임 소개](../README.ko.md) · [플레이 가이드](PLAY.md) · [설치 파일 만들기](../packaging/README.md) · [로드맵](../ROADMAP.md)
 
 ## 실행과 검사
 

@@ -1,6 +1,6 @@
 # Contributing to Pocket Time
 
-[한국어](CONTRIBUTING.ko.md) · **English** · [日本語](CONTRIBUTING.ja.md) · [Back to Pocket Time](README.en.md)
+[한국어](CONTRIBUTING.ko.md) · **English** · [日本語](CONTRIBUTING.ja.md) · [Back to Pocket Time](README.md)
 
 Reproducing a bug or improving a single translation helps. You can open an issue or a pull request (PR) in English, Korean, or Japanese.
 
@@ -21,7 +21,7 @@ Reproducing a bug or improving a single translation helps. You can open an issue
 
 ## Local checks
 
-Run these commands from the project root with [FVM](https://fvm.app/) and the [pinned Flutter version](.fvmrc). See the [Windows and macOS setup instructions](README.en.md#run-from-source).
+Run these commands from the project root with [FVM](https://fvm.app/) and the [pinned Flutter version](.fvmrc). See the [Windows and macOS setup instructions](README.md#run-from-source).
 
 ```sh
 fvm install

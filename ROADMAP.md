@@ -1,6 +1,6 @@
 # Pocket Time 개발 순서
 
-[기획서](PLAN.md) · [실행 방법](README.md) · [화면 예시](design/screens/README.md)
+[기획서](PLAN.md) · [실행 방법](README.ko.md) · [화면 예시](design/screens/README.md)
 
 1~4세대 493종과 네 지방의 체육관 배지 32개가 첫 버전의 목표다. 1~10차는 초기 범위, 11~18차는 집중 경험과 게임 진행을 개선하는 후속 계획이다. 9·10차에서 남은 운영체제별 실기 검증은 계속 추적한다.
 
