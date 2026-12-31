@@ -1,6 +1,6 @@
 # Pocket Time screenshots
 
-[한국어](README.md) · **English** · [日本語](README.ja.md) · [Back to Pocket Time](../../README.en.md)
+[한국어](README.md) · **English** · [日本語](README.ja.md) · [Back to Pocket Time](../../README.md)
 
 These screenshots show the English interface in v0.3.0. Select a screenshot to see it at full size. Party members, progress, and token counts are examples.
 
