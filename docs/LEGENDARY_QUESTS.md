@@ -1,6 +1,6 @@
 # 포켓타임 · 전설과 환상의 단서
 
-개발 버전의 전설 26종과 환상 9종을 다룬다. ✦는 환상이다. v0.4.4 출시판에는 단서 기능이 없다. [플레이 방법](PLAY.md#전설과-환상의-단서) · [조건](../lib/legendary_quests.dart) · [카드](../lib/legendary_screens.dart) · [배틀 배경](../lib/legendary_backdrop.dart)
+v0.4.5의 전설 26종과 환상 9종에 대한 특별 조우 조건을 정리했다. ✦는 환상이다. [플레이 방법](PLAY.md#전설과-환상의-단서) · [조건](../lib/legendary_quests.dart) · [카드](../lib/legendary_screens.dart) · [배틀 배경](../lib/legendary_backdrop.dart)
 
 ## 집중과 조우
 

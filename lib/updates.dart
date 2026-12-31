@@ -8,8 +8,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
-const appVersion = '0.4.4';
-const appBuild = 8;
+const appVersion = '0.4.5';
+const appBuild = 9;
 const updateKey = 'cFmvIwmrkPhMTzUmgq+yjunKh33X5MMz+lN/UeruDHM=';
 const _repo = 'h0ng95/pocket-time';
 const _maxArchive = 512 * 1024 * 1024;
