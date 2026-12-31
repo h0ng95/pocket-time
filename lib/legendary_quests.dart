@@ -1,5 +1,12 @@
 part of 'game.dart';
 
+// The three other regions' last areas also count toward the optional
+// four-region route. Keep the snapshot and its validator in sync.
+Iterable<int> _tripClues(int region, int area) sync* {
+  yield* specials(region);
+  if (region != 3 && area == 8) yield 493;
+}
+
 // Freeze the starting party and location, even if the player pauses, moves,
 // evolves a partner or changes the party before resuming.
 class _ClueTrip {
@@ -9,8 +16,10 @@ class _ClueTrip {
       partner = g.party.first.serial,
       species = [for (final m in g.party) m.id],
       eligible = {
-        for (final id in specials(g.region))
-          if (g.legendTrail(id)._eligible) id,
+        for (final id in _tripClues(g.region, g.area))
+          if (g.legendTrail(id) case final trail
+              when trail._eligible && !trail.complete)
+            id,
       };
 
   final int region, area, partner;
@@ -42,7 +51,7 @@ class _ClueTrip {
         species.isEmpty ||
         species.length > 6 ||
         species.any((n) => n < 1 || n > speciesCount) ||
-        !specials(region).toSet().containsAll(eligible)) {
+        !_tripClues(region, area).toSet().containsAll(eligible)) {
       throw const FormatException('잘못된 탐험 시작 기록');
     }
   }
@@ -51,13 +60,12 @@ class _ClueTrip {
 class LegendJournal {
   // Species -> objective slot (area, type, species or individual) -> minutes.
   final _minutes = <int, Map<String, int>>{};
-  final _legacy = <int>{}, _investigated = <int>{}, _news = <int>{};
+  final _legacy = <int>{}, _grants = <int>{}, _news = <int>{};
   bool _sinnohRematch = false;
   _ClueTrip? _trip;
 
   List<int> get news => List.unmodifiable(_news);
-  bool investigated(int id) => _investigated.contains(id);
-  bool inherited(int id) => _legacy.contains(id);
+  bool inherited(int id) => _legacy.contains(id) || _grants.contains(id);
   String? get origin =>
       _trip == null ? null : habitats[_trip!.region][_trip!.area].name;
   int? get originRegion => _trip?.region;
@@ -89,11 +97,12 @@ class LegendJournal {
   }
 
   Map<String, Object> _save(ExplorationState state) => {
+    'rules': 2,
     'minutes': {
       for (final entry in _minutes.entries) '${entry.key}': entry.value,
     },
     'inherited': _legacy.toList(),
-    'investigated': _investigated.toList(),
+    'investigated': _grants.toList(),
     'rematch': _sinnohRematch,
     if (state != ExplorationState.ready && _trip != null) 'trip': _trip!,
     if (state == ExplorationState.completed) 'news': _news.toList(),
@@ -124,8 +133,10 @@ class LegendJournal {
       check(valid.containsAll(target));
     }
 
+    final rules = data['rules'] ?? 1;
+    check(rules == 1 || rules == 2);
     readIds('inherited', _legacy);
-    readIds('investigated', _investigated);
+    readIds('investigated', _grants);
     _sinnohRematch = data['rematch'] as bool;
     for (final e in (data['minutes'] as Map).entries) {
       final id = int.parse(e.key);
@@ -157,6 +168,21 @@ class LegendJournal {
               _ => 0,
             };
         check(entry.value > 0 && entry.value <= limit);
+      }
+      // Old saves only counted total time. Credit the part of the new
+      // subgoal that no longer fits in the remaining minutes, once.
+      if (rules == 1) {
+        final migration = switch (id) {
+          144 => ('6', 'waterOrIce', 75),
+          385 => ('-1', '5', 175),
+          483 => ('-1', '3', 100),
+          _ => null,
+        };
+        if (migration != null) {
+          final (total, part, target) = migration;
+          final credit = (row[total] ?? 0) - (target - 25);
+          if (credit > 0) row[part] = max(row[part] ?? 0, credit);
+        }
       }
       _minutes[id] = row;
     }
@@ -221,25 +247,21 @@ extension LegendaryQuests on Game {
   bool hasSpecialAccess(int id) =>
       rankOf(id) > 0 &&
       (journal.inherited(id) ||
-          journal.investigated(id) ||
           fixed.containsKey(id) ||
-          completed.contains(id));
+          completed.contains(id) ||
+          (hasRegionalPass(id) && legendTrail(id).complete));
 
-  bool canInvestigate(int id) =>
-      !journal.investigated(id) &&
-      hasRegionalPass(id) &&
-      legendTrail(id).complete;
+  // Party membership is the only non-monotonic shortcut. Latch it on
+  // save and before removing a member, without inventing time on Route 217.
+  bool get _regisTogether =>
+      party.map((m) => m.id).toSet().containsAll([377, 378, 379]);
 
-  bool investigate(int id, {void Function()? persist}) {
-    if (!canInvestigate(id)) return false;
-    journal._investigated.add(id);
-    try {
-      persist?.call();
-    } catch (_) {
-      journal._investigated.remove(id);
-      rethrow;
+  void _rememberRegis() {
+    if (badges[3] == 8 &&
+        _regisTogether &&
+        caught.containsAll([377, 378, 379])) {
+      journal._grants.add(486);
     }
-    return true;
   }
 
   LegendTrail legendTrail(int id) => _trail(id, null);
@@ -296,12 +318,16 @@ extension LegendaryQuests on Game {
       bool after = false,
       String? title,
       bool shortcut = false,
+      bool matchesParty = true,
     }) {
       final active = trail._eligible && (!after || trail.complete);
       final key = slot ?? '$location';
       trail._limits[key] = target;
       final match = location == -1 || area == location;
-      if (active && match && (type == null || types.contains(type))) {
+      if (active &&
+          match &&
+          matchesParty &&
+          (type == null || types.contains(type))) {
         add(key, target);
       }
       goal(
@@ -334,9 +360,9 @@ extension LegendaryQuests on Game {
       int? where,
       bool zones = false,
     }) {
-      final filled = times.entries
-          .where((e) => e.key != 'end' && e.value >= minutes)
-          .length;
+      final records = times.entries.where((e) => e.key != 'end');
+      final complete = records.where((e) => e.value >= minutes);
+      final filled = complete.length;
       if (trail._eligible && filled < count) {
         for (final key in keys) {
           add(key, minutes);
@@ -357,9 +383,8 @@ extension LegendaryQuests on Game {
         where: next,
         active: trail._eligible,
         notes: [
-          for (final e in times.entries)
-            if (e.key != 'end')
-              '${describe(e.key)}  ${tr('{0} / {1}분', [e.value, minutes])}',
+          for (final e in (filled >= count ? complete.take(count) : records))
+            '${describe(e.key)}  ${tr('{0} / {1}분', [e.value, minutes])}',
         ],
       );
     }
@@ -367,6 +392,13 @@ extension LegendaryQuests on Game {
     switch (id) {
       case 144:
         visit(6, 75);
+        visit(
+          6,
+          25,
+          slot: 'waterOrIce',
+          title: tr('쌍둥이섬 · 물 또는 얼음 타입과 함께'),
+          matchesParty: types.contains('물') || types.contains('얼음'),
+        );
       case 145:
         visit(4, 25);
         visit(7, 25, after: true);
@@ -401,7 +433,21 @@ extension LegendaryQuests on Game {
           visit(a, id == 243 ? 15 : 25, after: true);
         }
       case 249:
-        visit(4, 75);
+        trail._limits.addAll({'4': 75, '6': 25});
+        final lake = times['6'] ?? 0;
+        final islands = times['4'] ?? 0;
+        if (area == 4) add('4', 75);
+        if (area == 6) add('6', 25);
+        goal(
+          place(4),
+          islands + lake,
+          75,
+          where: 4,
+          timed: true,
+          notes: [
+            tr('분노의호수 대체 시간 {0}/25분', [lake]),
+          ],
+        );
       case 251:
         visit(1, 25);
         final away = destination.asMap().keys.where((a) => a != 1);
@@ -453,16 +499,17 @@ extension LegendaryQuests on Game {
         visit(4, 15, after: true);
         visit(5, 15, after: true);
       case 382:
-        visit(4, 25);
+        visit(4, 25, type: '물');
         visit(7, 25);
       case 383:
-        visit(3, 25);
+        visit(3, 25, type: '땅');
         visit(2, 25);
       case 384:
         registerAll([382, 383]);
         visit(8, 50, after: true);
       case 385:
         visit(-1, 175);
+        visit(5, 25, title: tr('그중 {0}', [place(5)]));
       case 386:
         distinct(
           tr('유성의폭포 · 4개 타입 각 15분'),
@@ -501,6 +548,7 @@ extension LegendaryQuests on Game {
         }
         if (id == 483) {
           visit(-1, 100);
+          visit(3, 25, title: tr('그중 {0}', [place(3)]));
         } else {
           for (final a in [0, 4, 6, 3]) {
             visit(a, 15);
@@ -515,7 +563,7 @@ extension LegendaryQuests on Game {
           6,
           25,
           after: true,
-          shortcut: party.map((m) => m.id).toSet().containsAll([377, 378, 379]),
+          shortcut: _regisTogether || journal._grants.contains(486),
           title: tr('217번도로 · 세 마리 동행 시 즉시 완료'),
         );
       case 487:
@@ -543,7 +591,42 @@ extension LegendaryQuests on Game {
       case 493:
         require(tr('네 지방 배지'), badgeCount, 32);
         registerAll([483, 484, 487]);
-        visit(3, 100, after: true);
+        // Either spend all 100 minutes on Mt. Coronet, or visit the
+        // three other summits in any order and return for the final 25.
+        const stops = ['kanto', 'johto', 'hoenn'];
+        trail._limits.addAll({
+          '3': 100,
+          for (final key in stops) key: 25,
+          'return': 25,
+        });
+        final away = [for (final key in stops) times[key] ?? 0];
+        final visited = away.every((v) => v == 25);
+        if (trip != null && trail._eligible) {
+          if (trip.region == 3 && area == 3) {
+            add('3', 100);
+            if (visited) add('return', 25);
+          } else if (trip.region != 3 && area == 8) {
+            add(stops[trip.region], 25);
+          }
+        }
+        final summit = times['3'] ?? 0;
+        final lastVisit = times['return'] ?? 0;
+        final tour = away.fold<int>(lastVisit, (sum, v) => sum + v);
+        goal(
+          tr('천관산 또는 네 지방 순례'),
+          max(summit, tour),
+          100,
+          active: trail._eligible,
+          where: 3,
+          timed: true,
+          notes: [
+            tr('천관산 단독 {0}/100분', [summit]),
+            tr('순례 · 세 곳을 마친 뒤 천관산으로 돌아와.'),
+            for (var i = 0; i < 3; i++)
+              tr('{0} {1}/25분', [habitats[i][8].name, away[i]]),
+            tr('{0} {1}/25분', [place(3), lastVisit]),
+          ],
+        );
       default:
         throw ArgumentError.value(id, 'id');
     }

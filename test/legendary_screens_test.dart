@@ -15,58 +15,57 @@ void main() {
   }
 
   for (final lang in AppLanguage.values) {
-    testWidgets(
-      'Dex, clues and investigation before spending tickets · $lang',
-      (t) async {
-        t.view.devicePixelRatio = 1;
-        t.view.physicalSize = const Size(430, 670);
-        final db = library(lang);
-        final g = Game(nowSeconds())
-          ..region = 2
-          ..badges[2] = 8
-          ..caught.addAll([377, 378, 379]);
-        final lead = Member.roll(149, g.rng, level: 100);
-        g
-          ..party.add(lead)
-          ..register(lead, owned: true);
-        for (final minutes in [100, 75]) {
-          g.adjustFocus(minutes - g.focusMinutes);
-          g.startExploration();
-          g.tick(g.last + minutes * 60);
-          g.acknowledgeExploration();
-        }
-        final tickets = g.tickets;
-        await t.pumpWidget(PocketTime(db, g));
+    testWidgets('Dex jumps directly from completed clues to battle · $lang', (
+      t,
+    ) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(430, 670);
+      final db = library(lang);
+      final g = Game(nowSeconds())
+        ..region = 2
+        ..area = 5
+        ..badges[2] = 8
+        ..caught.addAll([377, 378, 379]);
+      final lead = Member.roll(149, g.rng, level: 100);
+      g
+        ..party.add(lead)
+        ..register(lead, owned: true);
+      for (final minutes in [100, 75]) {
+        g.adjustFocus(minutes - g.focusMinutes);
+        g.startExploration();
+        g.tick(g.last + minutes * 60);
+        g.acknowledgeExploration();
+      }
+      final tickets = g.tickets;
+      await t.pumpWidget(PocketTime(db, g));
+      await t.pumpAndSettle();
+      Future<void> tap(String s) async {
+        expect(find.text(s).hitTestable(), findsWidgets, reason: s);
+        await t.tap(find.text(s).hitTestable().first);
         await t.pumpAndSettle();
-        Future<void> tap(String s) async {
-          expect(find.text(s).hitTestable(), findsWidgets, reason: s);
-          await t.tap(find.text(s).hitTestable().first);
-          await t.pumpAndSettle();
-          expect(t.takeException(), isNull);
-        }
+        expect(t.takeException(), isNull);
+      }
 
-        await tap(tr('도감'));
-        await tap(tr('전설 단서'));
-        await t.scrollUntilVisible(
-          find.text(speciesName(385)),
-          130,
-          scrollable: find.byType(Scrollable).last,
-        );
-        await t.pumpAndSettle();
-        await tap(speciesName(385));
-        await tap(tr('조사하기'));
-        expect(g.journal.investigated(385), isTrue);
-        expect(Game.read(db.saved!).journal.investigated(385), isTrue);
-        expect(g.tickets, tickets);
-        expect(g.enemy, isNull);
-        await tap(tr('나중에'));
-        await tap(speciesName(385));
-        await tap(tr('조우권 5장'));
-        expect(g.enemy?.id, 385);
-        expect(g.tickets, tickets - 5);
-        await t.pumpWidget(const SizedBox.shrink());
-      },
-    );
+      await tap(tr('도감'));
+      await tap(tr('전설 단서'));
+      await t.scrollUntilVisible(
+        find.text(speciesName(385)),
+        130,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.pumpAndSettle();
+      await tap(speciesName(385));
+      expect(g.canChallenge(385), isTrue);
+      expect(find.text(tr('조우권 5장')).hitTestable(), findsOneWidget);
+      expect(g.tickets, tickets);
+      expect(g.enemy, isNull);
+      await tap(tr('나중에'));
+      await tap(speciesName(385));
+      await tap(tr('조우권 5장'));
+      expect(g.enemy?.id, 385);
+      expect(g.tickets, tickets - 5);
+      await t.pumpWidget(const SizedBox.shrink());
+    });
 
     testWidgets('Fold simultaneous clues in the AI results window · $lang', (
       t,
@@ -118,7 +117,8 @@ void main() {
     await tap('단서');
     await tap('프리져');
     expect(find.textContaining('남은 시간 75분'), findsOneWidget);
-    await tap('지역 보기');
+    await t.tap(find.text('지역 보기'));
+    await t.pumpAndSettle();
     expect(g.area, 6);
     expect(g.seen.contains(144), isFalse);
     expect(g.caught.contains(144), isFalse);

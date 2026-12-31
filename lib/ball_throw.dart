@@ -25,9 +25,10 @@ extension _ThrowTiming on ThrowResult {
 }
 
 class _BallFlight extends StatelessWidget {
-  const _BallFlight(this.result, this.progress);
+  const _BallFlight(this.result, this.progress, {required this.lowerLedge});
   final ThrowResult result;
   final double progress;
+  final bool lowerLedge;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +52,7 @@ class _BallFlight extends StatelessWidget {
         111 -
         68 * flight -
         4 * 43 * flight * (1 - flight) +
-        28 * drop * drop -
+        (lowerLedge ? 38 : 28) * drop * drop -
         4 * 8 * bounce * (1 - bounce);
     final spin = 2 * math.pi * flight + .66 * wobble;
     final glow = math.sin(math.pi * _phase(ms, 375, 650));

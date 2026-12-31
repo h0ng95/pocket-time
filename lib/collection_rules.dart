@@ -158,7 +158,9 @@ extension CollectionRules on Game {
       (party.contains(m) || box.contains(m));
 
   bool deposit(Member m) {
-    if (!canRemove(m) || !party.remove(m)) return false;
+    if (!canRemove(m) || !party.contains(m)) return false;
+    _rememberRegis();
+    party.remove(m);
     box.add(m);
     return true;
   }
@@ -173,6 +175,7 @@ extension CollectionRules on Game {
 
   bool release(Member m, {void Function()? persist}) {
     if (!canRemove(m)) return false;
+    _rememberRegis();
     final roster = party.contains(m) ? party : box;
     final index = roster.indexOf(m);
     final item = m.held;

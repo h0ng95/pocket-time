@@ -33,12 +33,16 @@ class BattleView {
         false,
       ),
       opponent = CombatantView._(game, game.enemy!, game.field.opponent, true),
+      special = game.special,
       turn = game.turn,
-      opponentLabel = game.match == null
+      opponentLabel = game.special
+          ? tr(rankOf(game.enemy!.id) == 2 ? '환상' : '전설')
+          : game.match == null
           ? (game.gym ? tr('관장') : tr('야생'))
           : '${game.match!.leader.name}  ${game.match!.remaining}/${game.match!.capacity}';
 
   final CombatantView player, opponent;
+  final bool special;
   final String opponentLabel;
   final int turn;
   CombatantView side(bool mine) => mine ? player : opponent;

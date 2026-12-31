@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Two grassy ledges at dusk, painted on a 171 x 90 pixel grid.
 class BattleLandscape extends CustomPainter {
-  const BattleLandscape();
+  const BattleLandscape({this.lowerLedge = false, this.lowerPlayer = false});
+  final bool lowerLedge, lowerPlayer;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -111,8 +112,8 @@ class BattleLandscape extends CustomPainter {
       ellipse(cy + 1, rx ~/ 2, 3, 0xff1f4e50);
     }
 
-    ledge(135, 40, 33, 7);
-    ledge(34, 79, 40, 9);
+    ledge(135, lowerLedge ? 45 : 40, 33, 7);
+    ledge(34, lowerPlayer ? 86 : 79, 40, 9);
     for (final (x, y) in [
       (6, 77),
       (19, 83),
@@ -128,7 +129,9 @@ class BattleLandscape extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(BattleLandscape oldDelegate) => false;
+  bool shouldRepaint(BattleLandscape oldDelegate) =>
+      lowerLedge != oldDelegate.lowerLedge ||
+      lowerPlayer != oldDelegate.lowerPlayer;
 }
 
 class HitSpark extends CustomPainter {

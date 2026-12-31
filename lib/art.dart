@@ -11,6 +11,7 @@ class Portrait extends StatelessWidget {
     this.id,
     this.size, {
     super.key,
+    this.width,
     this.shiny = false,
     this.onGround = false,
     this.icon = false,
@@ -19,6 +20,7 @@ class Portrait extends StatelessWidget {
   final Library library;
   final int id;
   final double size;
+  final double? width;
   final bool shiny, onGround, icon, exact;
 
   @override
@@ -50,8 +52,9 @@ class Portrait extends StatelessWidget {
             filterQuality: FilterQuality.none,
             errorBuilder: (_, e, s) => bundled(),
           );
-    return SizedBox.square(
-      dimension: size,
+    return SizedBox(
+      width: width ?? size,
+      height: size,
       child: Stack(
         fit: StackFit.expand,
         children: [
