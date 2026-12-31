@@ -19,7 +19,7 @@ import 'console_window.dart';
 import 'desktop.dart';
 import 'game.dart';
 import 'i18n.dart';
-import 'investigation_art.dart';
+import 'legendary_backdrop.dart';
 import 'storage.dart';
 import 'shell.dart';
 import 'pixel_art.dart';
@@ -43,7 +43,6 @@ part 'collection.dart';
 part 'dex_screens.dart';
 part 'legendary_screens.dart';
 part 'legendary_scenes.dart';
-part 'legendary_investigation.dart';
 part 'member_screens.dart';
 part 'evolution_screens.dart';
 part 'evolution_event.dart';
@@ -211,7 +210,6 @@ class _ConsoleState extends State<Console>
   int generation = 0;
   String habitatReturn = '';
   String clueReturn = '';
-  String investigationReturn = '';
   int clueId = 144, clueRegion = 0;
   final habitatTrail = <int>[];
   late Member boxed, managed;
@@ -226,6 +224,7 @@ class _ConsoleState extends State<Console>
   late ShopItem product;
   int quantity = 1, selectedBall = -1;
   List<BattleStep>? turnPlayback;
+  Member? arriving;
   int? lessonSlot;
   String receipt = '';
   bool restocking = false;
@@ -405,6 +404,7 @@ class _ConsoleState extends State<Console>
       evolutionResult = null;
       lessonSlot = null;
       turnPlayback = null;
+      arriving = null;
       evolutionIndex = 0;
       eventShedinja = false;
       selectedBall = replaceSlot = -1;
@@ -455,7 +455,9 @@ class _ConsoleState extends State<Console>
       if (previous != null && g.enemy == null && g.gymResult != null) {
         page = 'gymResult';
       }
-      if (g.enemy != previous && g.enemy?.shiny == true) flash();
+      if (g.enemy != previous && g.enemy?.shiny == true && arriving == null) {
+        flash();
+      }
       persist();
     });
   }
@@ -463,7 +465,12 @@ class _ConsoleState extends State<Console>
   // Commit and save the full turn before showing it. Navigating away only
   // skips the presentation, never the counterattack or its PP cost.
   void playTurn(VoidCallback command) {
-    if (turnPlayback != null || g.enemy == null || tab != 4) return;
+    if (turnPlayback != null ||
+        arriving != null ||
+        g.enemy == null ||
+        tab != 4) {
+      return;
+    }
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     act(() {
       final steps = g.recordTurn(command);
@@ -484,6 +491,7 @@ class _ConsoleState extends State<Console>
 
   void go(int index, [String sub = '']) => setState(() {
     turnPlayback = null;
+    arriving = null;
     if (showingEvent) return;
     pendingBackup = null;
     glint.reset();
@@ -499,12 +507,17 @@ class _ConsoleState extends State<Console>
     if (sub == 'preview' && pose.isShiny) flash();
   });
   void sub(String name) => setState(() {
+    arriving = null;
     pendingBackup = null;
     if (name == 'balls') selectedBall = -1;
     page = name;
     if (name == 'preview' && pose.isShiny) flash();
   });
   void back() {
+    if (arriving != null) {
+      refresh(() => arriving = null);
+      return;
+    }
     if (turnPlayback != null) {
       refresh(() => turnPlayback = null);
       return;
@@ -519,10 +532,6 @@ class _ConsoleState extends State<Console>
     }
     if (showingEvolution) {
       closeEvolutionEvent();
-      return;
-    }
-    if (page == 'investigation') {
-      sub(investigationReturn);
       return;
     }
     if (page == 'clue') {
@@ -622,6 +631,7 @@ class _ConsoleState extends State<Console>
     if (!g.playing || g.exploring || g.hasResult || importing) return;
     act(() {
       turnPlayback = null;
+      arriving = null;
       tab = 0;
       page = '';
       pendingBackup = null;
@@ -832,7 +842,6 @@ class _ConsoleState extends State<Console>
     ),
   );
   Widget content() {
-    if (g.playing && page == 'investigation') return investigationScreen();
     if (g.playing && page == 'special') return legendList();
     if (g.playing && page == 'clue') return legendCard();
     if (tab == _settingsPage) return settings();

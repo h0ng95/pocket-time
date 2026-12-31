@@ -5,33 +5,107 @@ const _beatMs = 1050;
 double _phase(double t, double start, double end) =>
     ((t - start) / (end - start)).clamp(0.0, 1.0);
 
+// Fit both wide wings and tall poses inside the gap between the HP panels.
+// Portrait keeps the source aspect ratio, including for imported sprites.
+Size _battleFrame(int id, bool mine) {
+  final ordinary = battleSize(id).clamp(60.0, mine ? 86.0 : 76.0);
+  return switch (id) {
+    249 ||
+    250 ||
+    382 ||
+    383 ||
+    384 ||
+    483 ||
+    484 ||
+    485 ||
+    486 ||
+    487 ||
+    493 => mine ? const Size(110, 84) : const Size(120, 86),
+    480 || 481 || 482 => const Size.square(76),
+    386 || 491 => const Size(96, 82),
+    _ when rankOf(id) == 1 => const Size(100, 84),
+    _ => Size.square(ordinary),
+  };
+}
+
 extension _BattleStage on _ConsoleState {
-  Widget battleStage(BattleView view, {BattleStep? step, double t = 0}) {
+  // Battle and ticket costs were committed before this presentation started.
+  // Only the initiating console sees it. Restarts and retries resume at turn 1.
+  Widget specialArrival(Member foe) {
+    final view = BattleView(g);
+    void finish() {
+      if (!mounted || !identical(arriving, foe)) return;
+      refresh(() => arriving = null);
+      if (foe.shiny) flash();
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: finish,
+      child: AbsorbPointer(
+        child: battleContent(
+          stage: TweenAnimationBuilder<double>(
+            key: ObjectKey(foe),
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 1400),
+            onEnd: finish,
+            builder: (_, t, _) => battleStage(view, reveal: t),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget battleStage(
+    BattleView view, {
+    BattleStep? step,
+    double t = 0,
+    double reveal = 1,
+  }) {
     final impact = _phase(t, .30, .74);
     final active = step?.player;
+    final visibleView = step?.kind == BattleStepKind.entry ? step!.after : view;
+    final lowerLedge = rankOf(visibleView.opponent.id) > 0;
+    final lowerPlayer = rankOf(visibleView.player.id) > 0;
     return SizedBox(
       height: 180,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Stack(
           children: [
-            const Positioned.fill(
+            Positioned.fill(
               child: RepaintBoundary(
-                child: CustomPaint(painter: BattleLandscape()),
+                child: CustomPaint(
+                  painter: view.special
+                      ? LegendaryBackdrop(
+                          view.opponent.id,
+                          reveal,
+                          lowerPlayer: lowerPlayer,
+                        )
+                      : BattleLandscape(
+                          lowerLedge: lowerLedge,
+                          lowerPlayer: lowerPlayer,
+                        ),
+                ),
               ),
             ),
-            for (final mine in [false, true]) _battler(view, step, mine, t),
+            for (final mine in [false, true])
+              _battler(view, step, mine, t, mine ? 1 : reveal),
             for (final mine in [false, true])
               Positioned(
                 left: mine ? null : 7,
                 right: mine ? 7 : null,
                 top: mine ? null : 7,
                 bottom: mine ? 7 : null,
-                width: 194,
+                width: !mine && lowerLedge ? 176 : 194,
                 height: 78,
-                child: _vitals(view, step, mine, active == mine, impact),
+                child: Opacity(
+                  opacity: mine ? 1 : _phase(reveal, .62, .95),
+                  child: _vitals(view, step, mine, active == mine, impact),
+                ),
               ),
-            if (step?.toss case final toss?) _BallFlight(toss, t),
+            if (step?.toss case final toss?)
+              _BallFlight(toss, t, lowerLedge: lowerLedge),
           ],
         ),
       ),
@@ -145,13 +219,21 @@ extension _BattleStage on _ConsoleState {
     );
   }
 
-  Widget _battler(BattleView view, BattleStep? step, bool mine, double t) {
+  Widget _battler(
+    BattleView view,
+    BattleStep? step,
+    bool mine,
+    double t,
+    double reveal,
+  ) {
     final acting = step?.player == mine;
     final entry = acting && step?.kind == BattleStepKind.entry;
     final m = entry ? step!.after.side(mine) : view.side(mine);
     final endHp = step?.after.side(mine).hp ?? m.hp;
     final delta = endHp - m.hp;
-    final diameter = battleSize(m.id).clamp(60.0, mine ? 86.0 : 76.0);
+    final frame = _battleFrame(m.id, mine);
+    final height = frame.height;
+    final large = rankOf(m.id) > 0;
     final direction = mine ? 1.0 : -1.0;
     final strike = acting && step?.move != null && !step!.move!.targetsSelf;
     final windUp = strike ? math.sin(math.pi * _phase(t, .03, .23)) : 0.0;
@@ -163,54 +245,74 @@ extension _BattleStage on _ConsoleState {
     final pulse = acting && step?.move?.targetsSelf == true
         ? math.sin(math.pi * _phase(t, .05, .44))
         : 0.0;
+    final travel = mine && frame.width > 96 ? 14 : 21;
     final x =
-        direction * (lunge * 21 - windUp * 5 - recoil * 8 - (1 - appear) * 24);
-    final y = (mine ? -1 : 1) * lunge * 9 - pulse * 7 + 20 * fall * fall;
+        direction *
+        (lunge * travel -
+            windUp * 5 -
+            recoil * 8 -
+            (1 - appear) * (large ? 10 : 24));
+    final y = large
+        ? (mine
+              ? -2 * (lunge + pulse) + 7 * fall * fall
+              : 4 * (lunge - pulse + fall * fall))
+        : (mine ? -1 : 1) * lunge * 9 - pulse * 7 + 20 * fall * fall;
     final popup = _phase(t, .32, .90);
     final cx = mine ? 68.0 : 270.0;
-    final base = mine ? 158.0 : 80.0;
+    final base = mine ? (large ? 172.0 : 158.0) : (large ? 90.0 : 80.0);
     final toss = mine ? null : step?.toss;
     final visible = toss == null ? 1.0 : toss.targetScale(t);
+    Widget portrait = Portrait(
+      lib,
+      m.id,
+      height,
+      width: frame.width,
+      shiny: m.shiny,
+      onGround: true,
+    );
+    if (reveal < .85) {
+      portrait = ColorFiltered(
+        colorFilter: ColorFilter.mode(
+          const Color(0xff100e20)
+              .withValues(alpha: 1 - _phase(reveal, .43, .85)),
+          BlendMode.srcATop,
+        ),
+        child: portrait,
+      );
+    }
     return Positioned.fill(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: cx - diameter / 2 + x,
-            top: base - diameter + y,
+            left: cx - frame.width / 2 + x,
+            top: base - height + y,
             child: Opacity(
-              opacity: m.hp == 0 ? 0 : (1 - fall) * appear * visible,
+              opacity: m.hp == 0
+                  ? 0
+                  : (1 - fall) * appear * visible * _phase(reveal, .08, .30),
               child: Transform.scale(
                 scale: visible,
-                child: Transform.flip(
-                  flipX: mine,
-                  child: Portrait(
-                    lib,
-                    m.id,
-                    diameter,
-                    shiny: m.shiny,
-                    onGround: true,
-                  ),
-                ),
+                child: Transform.flip(flipX: mine, child: portrait),
               ),
             ),
           ),
-          if (!mine && m.shiny && visible == 1)
+          if (!mine && m.shiny && visible == 1 && reveal == 1)
             Positioned(
               left: cx - 69,
-              top: base - diameter / 2 - 50,
+              top: base - height / 2 - 50,
               width: 138,
               height: 100,
               child: IgnorePointer(
                 child: CustomPaint(
-                  painter: StarBurst(glint, diameter, compact: true),
+                  painter: StarBurst(glint, height, compact: true),
                 ),
               ),
             ),
           if (delta < 0 && hit > 0 && hit < 1)
             Positioned(
               left: cx - direction * 16 - 16,
-              top: base - diameter * .6 - 16,
+              top: base - height * .6 - 16,
               child: Opacity(
                 opacity: 1 - hit,
                 child: Transform.scale(

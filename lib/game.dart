@@ -500,6 +500,7 @@ class Game {
         stored >= box.length) {
       return;
     }
+    _rememberRegis();
     final old = party[slot];
     party[slot] = box[stored];
     box[stored] = old;
@@ -567,6 +568,8 @@ class Game {
     register(enemy!);
     message = trainer
         ? tr('{0} 관장 · {1} 출전!', [_match!.leader.name, enemy!.name])
+        : fixedEncounter
+        ? tr('{0} 등장!', [enemy!.name])
         : tr('야생 {0} 등장!', [enemy!.name]);
     field = BattleField(rng.nextInt(1 << 30));
     _Turn(this).enter();
@@ -648,6 +651,7 @@ class Game {
   }
 
   String encode() {
+    _rememberRegis();
     for (final m in companions) {
       _identify(m);
     }

@@ -342,6 +342,14 @@ extension _Screens on _ConsoleState {
   Widget battle() {
     if (turnPlayback case final steps?) return replayTurn(steps);
     final foe = g.enemy;
+    if (foe != null && identical(arriving, foe) && g.special) {
+      return specialArrival(foe);
+    }
+    return battleContent();
+  }
+
+  Widget battleContent({Widget? stage}) {
+    final foe = g.enemy;
     if (foe == null) {
       if (page == 'gyms') return gymPreview();
       if (page == 'badges') return badgeCase();
@@ -505,7 +513,7 @@ extension _Screens on _ConsoleState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        battleStage(BattleView(g)),
+        stage ?? battleStage(BattleView(g)),
         gap(7),
         tile(
           Row(
