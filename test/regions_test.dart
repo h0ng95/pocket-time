@@ -8,6 +8,8 @@ import 'package:pocket_time/main.dart';
 import 'package:pocket_time/storage.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
+import 'legend_fixture.dart';
+
 // Select a species and exercise both ends of the level roll.
 class Draw implements Random {
   int slot = 0;
@@ -159,7 +161,7 @@ void main() {
       }
       for (final rank in [1, 2]) {
         for (final id in specials(r).where((id) => rankOf(id) == rank)) {
-          expect(g.unlocked(id), isTrue);
+          expect(g.hasRegionalPass(id), isTrue);
           reached.add(id);
           g.caught.add(id);
         }
@@ -278,15 +280,15 @@ void main() {
         expect(g.enemy!.level, wild, reason: 'Wild at Lv.$peak');
         g.run();
         expect(g.specialLevel(144), fixed);
-        g.encounter(target: 144);
-        expect(g.enemy!.level, fixed, reason: 'Guaranteed at Lv.$peak');
-        g
+        final migrated = fromLegacySave(g..caught.addAll([144, 145, 146]))
+          ..encounter(target: 144);
+        expect(migrated.enemy!.level, fixed, reason: 'Guaranteed at Lv.$peak');
+        migrated
           ..run()
-          ..caught.addAll([144, 145, 146])
           ..tickets = 5
           ..encounter(target: 151);
-        expect(g.enemy!.level, 80);
-        expect(g.tickets, 0);
+        expect(migrated.enemy!.level, 80);
+        expect(migrated.tickets, 0);
       }
     },
   );
@@ -318,10 +320,11 @@ void main() {
   );
 
   test('Active and failed guaranteed encounters keep their original level', () {
-    final g = Game(0, random: Draw())
-      ..start(0, 0)
-      ..badges[0] = 8
-      ..encounter(target: 144);
+    final g = fromLegacySave(
+      Game(0, random: Draw())
+        ..start(0, 0)
+        ..badges[0] = 8,
+    )..encounter(target: 144);
     final iv = g.enemy!.iv;
     g.party.first.earn(99 * Member.levelCost);
     final active = Game.read(g.encode());
@@ -387,13 +390,16 @@ void main() {
     (tester) async {
       final db = Library(sqlite3.openInMemory())..languageCode = 'ko';
       addTearDown(db.db.dispose);
-      final g = Game(nowSeconds())
-        ..start(0, 0)
-        ..tickets = 12
-        ..badges[0] = 8
-        ..caught.addAll([144, 145, 146])
-        ..encounter(target: 144)
-        ..run();
+      final g =
+          fromLegacySave(
+              Game(nowSeconds())
+                ..start(0, 0)
+                ..tickets = 12
+                ..badges[0] = 8
+                ..caught.addAll([144, 145, 146]),
+            )
+            ..encounter(target: 144)
+            ..run();
       g.party.first.earn(67 * Member.levelCost);
       await tester.pumpWidget(PocketTime(db, g));
       await tester.pumpAndSettle();
