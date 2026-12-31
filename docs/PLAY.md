@@ -77,7 +77,7 @@
 
 ## 전설과 환상의 단서
 
-개발 버전의 **도감 → 전설 단서**에서 네 지방의 [35종별 조건](LEGENDARY_QUESTS.md)을 볼 수 있다. 배지 6개부터 지도에 **단서** 버튼이 나타난다. 카드의 **지역 보기**로 다음 탐험지를 선택할 수 있다. 해당 지방 배지 8개와 종별 조건을 갖추면 바로 도전할 수 있다. 환상은 같은 지방 전설 3종의 포획 등록도 필요하다.
+**도감 → 전설 단서**에서 네 지방의 [35종별 조건](LEGENDARY_QUESTS.md)을 볼 수 있다. 배지 6개부터 지도에 **단서** 버튼이 나타난다. 카드의 **지역 보기**로 다음 탐험지를 선택할 수 있다. 해당 지방 배지 8개와 종별 조건을 갖추면 바로 도전할 수 있다. 환상은 같은 지방 전설 3종의 포획 등록도 필요하다.
 
 - 탐험을 시작한 구역, 파티 타입과 파트너를 기준으로 완료한 시간만 적립한다. 중간에 일시 정지하고 파티나 지역을 바꿔도 이번 기록에는 출발 당시 조건을 쓴다. 순서가 있는 다음 단계는 다음 탐험부터 진행한다.
 - 결과 창에 단서가 여러 개면 금색 줄을 눌러 펼친다. 닫아도 진행도는 남는다. 예를 들어 갈색시티 25분을 완료한 다음 불꽃·비행 복합 타입과 챔피언로드에서 25분을 채우면 썬더와 파이어의 조건을 함께 달성할 수 있다.
@@ -267,14 +267,14 @@ v0.3.0까지는 새 설치 파일로 한 번 직접 교체해야 한다. 이후 
 
 ### 수동 설치
 
-[v0.4.4 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.4)의 **Assets**에서 운영체제에 맞는 EXE 또는 DMG를 받는다. 나머지 JSON과 XML 파일은 앱에서 업데이트할 때 사용한다. 아래 명령은 파일을 받은 폴더에서 실행한다. SHA-256 값이 릴리스 노트의 해당 파일과 다르면 실행하지 않는다.
+[v0.4.5 릴리스](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.5)의 **Assets**에서 운영체제에 맞는 EXE 또는 DMG를 받는다. 나머지 JSON과 XML 파일은 앱에서 업데이트할 때 사용한다. 아래 명령은 파일을 받은 폴더에서 실행한다. SHA-256 값이 릴리스 노트의 해당 파일과 다르면 실행하지 않는다.
 
 ### Windows x64 설치
 
 이 버전의 EXE에는 코드 서명이 없다. PowerShell에서 다음 명령으로 파일을 확인한다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\PocketTime-0.4.4-windows-x64.exe'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\PocketTime-0.4.5-windows-x64.exe'
 ```
 
 설치 파일을 실행한 뒤 시작 메뉴에서 **Pocket Time**을 연다. 업데이트할 때는 먼저 [게임 기록을 백업](#백업과-복원)하고 트레이의 몬스터볼을 우클릭해 **앱 종료**를 선택한 뒤 새 설치 파일을 실행한다. 앱은 현재 사용자의 `%LOCALAPPDATA%\Programs\Pocket Time`에 설치되고 게임 기록은 `%APPDATA%\dev.h0ng95\pocket_time`에 따로 남는다. Windows 설정에서 앱을 제거해도 기록은 유지된다.
@@ -284,7 +284,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath '.\PocketTime-0.4.4-windows-x64.exe'
 Apple Silicon과 Intel Mac용 앱을 하나의 DMG에 담았다. 터미널에서 다음 명령으로 파일을 확인한다.
 
 ```sh
-shasum -a 256 PocketTime-0.4.4-macos.dmg
+shasum -a 256 PocketTime-0.4.5-macos.dmg
 ```
 
 1. DMG를 열고 **Pocket Time**을 **Applications(응용 프로그램)** 폴더에 끌어다 놓는다.

@@ -24,9 +24,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-windows-x64.exe">Download for Windows x64</a></strong>
-  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg">Download for macOS (DMG)</a></strong>
-  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.4">v0.4.4 release notes</a>
+  <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.5/PocketTime-0.4.5-windows-x64.exe">Download for Windows x64</a></strong>
+  &nbsp;·&nbsp; <strong><a href="https://github.com/h0ng95/pocket-time/releases/download/v0.4.5/PocketTime-0.4.5-macos.dmg">Download for macOS (DMG)</a></strong>
+  &nbsp;·&nbsp; <a href="https://github.com/h0ng95/pocket-time/releases/tag/v0.4.5">v0.4.5 release notes</a>
 </p>
 
 <p align="center">
@@ -53,13 +53,13 @@ The player guide, developer guide, and roadmap are in Korean.
 
 Download the installer for your operating system. You can run Pocket Time without Flutter or any developer tools.
 
-**What's new in v0.4.4**
+**What's new in v0.4.5**
 
-- The party list shows which Pokémon are **Ready to evolve**. You can choose whether to evolve them, just like at the end of an expedition.
-- Legendary Pokémon now scale with the highest level in your party. You stop earning encounter tickets at 10, but you keep any extras you already have.
-- We fixed a Windows issue that could miss some Codex and Claude Code usage and touched up 12 sprites, including Dragonair.
+- Collect clues for 26 Legendary and 9 Mythical Pokémon as you focus. Open **Dex → Legend clues** to see where to go, who to bring, and how much time you need.
+- Once you meet the requirements, start the battle when you're ready. Each special encounter has its own backdrop and a brief intro the first time you challenge it. Larger Legendary Pokémon now take up more space in battle.
+- Your unlocked encounters and retry timers carry over from earlier versions.
 
-**Using v0.3.0 or earlier?** Install v0.4.4 manually once using the steps below. Your existing save carries over.
+**Using v0.3.0 or earlier?** Install v0.4.5 manually once using the steps below. Your existing save carries over.
 
 **On v0.4.0 or later**, go to **Settings → Update → Check now**. If an update is available, finish any expedition or battle, then select **Update and restart**. Pocket Time backs up your save and verifies the update before installing it.
 
@@ -67,7 +67,7 @@ Pocket Time checks for updates at launch and every six hours. You can still expl
 
 ### Windows x64
 
-1. Download [PocketTime-0.4.4-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-windows-x64.exe).
+1. Download [PocketTime-0.4.5-windows-x64.exe](https://github.com/h0ng95/pocket-time/releases/download/v0.4.5/PocketTime-0.4.5-windows-x64.exe).
 2. Run the installer. It installs Pocket Time for your Windows account only.
 3. Open **Pocket Time** from the Start menu and choose your first partner.
 
@@ -79,13 +79,13 @@ The Windows installer is unsigned.
 
 The DMG includes both Apple silicon and Intel builds. We tested the app on Apple silicon running macOS 26. The app targets macOS 12, but one bundled framework targets macOS 13. **We haven’t verified compatibility with macOS 12.**
 
-1. Download and open [PocketTime-0.4.4-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.4/PocketTime-0.4.4-macos.dmg).
+1. Download and open [PocketTime-0.4.5-macos.dmg](https://github.com/h0ng95/pocket-time/releases/download/v0.4.5/PocketTime-0.4.5-macos.dmg).
 2. Drag **Pocket Time** to the **Applications** folder.
 3. Eject the Pocket Time disk in Finder, then open **Pocket Time** from Applications.
 
 **To update manually**, [back up your save](docs/PLAY.md#백업과-복원), click the paw icon in the menu bar, and select **Quit** (앱 종료 in v0.2.0). Replace the app in Applications with the new copy.
 
-The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.4) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
+The [release notes](https://github.com/h0ng95/pocket-time/releases/tag/v0.4.5) list the SHA-256 checksums for both downloads. Follow the [file verification instructions](docs/PLAY.md#설치와-업데이트) to compare yours.
 
 #### If you see “Pocket Time Not Opened” on first launch
 
