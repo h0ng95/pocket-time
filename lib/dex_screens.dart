@@ -138,8 +138,16 @@ extension _DexScreens on _ConsoleState {
                 height: 32,
                 primary: true,
               )
-            else
+            else ...[
+              button(
+                tr('전설 단서'),
+                () =>
+                    openLegendList(generation == 0 ? g.region : generation - 1),
+                height: 32,
+              ),
+              gap(6),
               label(tr('{0}종', [ids.length]), size: 12, color: mint),
+            ],
           ],
         ),
         gap(6),
@@ -348,34 +356,14 @@ extension _DexScreens on _ConsoleState {
         );
       }
       if (route.kind == SourceKind.special) {
-        final mythical = rankOf(id) == 2;
-        final done = g.completed.contains(id);
-        final wait = (g.retries[id] ?? 0) > g.last;
-        final legends = g.caught
-            .where((n) => regionOf(n) == r && rankOf(n) == 1)
-            .length;
-        final eligible = open && (!mythical || legends >= 3);
         return info(
-          tr('{0} · {1} 확정 조우', [region, mythical ? tr('환상') : tr('전설')]),
-          done
-              ? tr('이 종의 확정 조우를 완료했어.')
-              : [
-                  tr('배지 8개'),
-                  if (mythical) tr('이 지방 전설 등록 {0}/3종', [legends]),
-                  if (g.specialCost(id) > 0)
-                    tr('조우권 {0}장', [g.specialCost(id)]),
-                ].join(' · '),
+          tr('{0} · {1} 확정 조우', [
+            region,
+            rankOf(id) == 2 ? tr('환상') : tr('전설'),
+          ]),
+          _clueStatus(id),
           icon: Icons.auto_awesome,
-          action: badge(
-            done
-                ? tr('완료')
-                : wait
-                ? tr('대기 중')
-                : eligible
-                ? tr('개방')
-                : tr('잠김'),
-            textColor: eligible ? gold : muted,
-          ),
+          action: button(tr('단서'), () => openLegendCard(id), height: 29),
         );
       }
       final here = g.region == r && g.area == need;

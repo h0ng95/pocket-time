@@ -20,6 +20,7 @@ class _GrowthReport extends StatefulWidget {
 
 class _GrowthReportState extends State<_GrowthReport> {
   bool details = false;
+  bool clues = false;
   Game get game => widget.game;
   ExplorationRewards get rewards => game.rewards;
 
@@ -48,23 +49,26 @@ class _GrowthReportState extends State<_GrowthReport> {
       for (final result in rewards.growth.values)
         if (!members.any((m) => m.serial == result.serial)) result,
     ];
+    final news = game.journal.news;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: details
+          height: details || clues
               ? 40
+              : news.isNotEmpty
+              ? (usage == null ? 110 : 90)
               : usage == null
               ? 120
               : 100,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (details)
+              if (details || clues)
                 const ColoredBox(color: panel)
               else
                 const CustomPaint(painter: Meadow()),
-              if (!details) ...[
+              if (!details && !clues) ...[
                 Positioned(
                   bottom: 30,
                   left: 0,
@@ -73,7 +77,11 @@ class _GrowthReportState extends State<_GrowthReport> {
                     child: Portrait(
                       widget.library,
                       leader.id,
-                      usage == null ? 65 : 48,
+                      news.isNotEmpty
+                          ? (usage == null ? 50 : 30)
+                          : usage == null
+                          ? 60
+                          : 40,
                       shiny: leader.shiny,
                       onGround: true,
                     ),
@@ -101,13 +109,55 @@ class _GrowthReportState extends State<_GrowthReport> {
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(15, 10, 15, 14),
+            padding: news.isNotEmpty
+                ? const EdgeInsets.fromLTRB(15, 4, 15, 9)
+                : const EdgeInsets.fromLTRB(15, 10, 15, 14),
             child: Column(
               children: [
-                if (!details && usage != null)
+                if (!details && !clues && usage != null)
                   _aiSummary(usage, growth?.aiXp ?? 0),
+                if (news.isNotEmpty && !details)
+                  click(
+                    SizedBox(
+                      height: 22,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.explore_outlined,
+                            size: 15,
+                            color: gold,
+                          ),
+                          gap(4),
+                          Expanded(
+                            child: label(
+                              clues
+                                  ? tr('단서 접기')
+                                  : news.length == 1
+                                  ? '${speciesName(news.first)} · ${_clueProgress(game, news.first)}'
+                                  : tr('단서 {0}건 · {1} 외', [
+                                      news.length,
+                                      speciesName(news.first),
+                                    ]),
+                              color: gold,
+                              size: 11,
+                            ),
+                          ),
+                          Icon(
+                            clues ? Icons.expand_less : Icons.expand_more,
+                            color: gold,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                    () => setState(() => clues = !clues),
+                  ),
                 Expanded(
-                  child: details ? _partyList(order) : _summary(leader, growth),
+                  child: details
+                      ? _partyList(order)
+                      : clues
+                      ? _findings(news)
+                      : _summary(leader, growth),
                 ),
                 if (widget.saveError)
                   label(tr('저장 실패 · 다시 확인해 줘'), size: 11, color: red)
@@ -119,7 +169,7 @@ class _GrowthReportState extends State<_GrowthReport> {
                     size: 11,
                     color: muted,
                   ),
-                gap(9),
+                gap(news.isNotEmpty ? 6 : 9),
                 Row(
                   children: [
                     if (order.isNotEmpty) ...[
@@ -128,7 +178,10 @@ class _GrowthReportState extends State<_GrowthReport> {
                           details
                               ? tr('요약 보기')
                               : tr('파티 성장  {0}', [order.length]),
-                          () => setState(() => details = !details),
+                          () => setState(() {
+                            details = !details;
+                            clues = false;
+                          }),
                           height: 39,
                         ),
                       ),
@@ -151,6 +204,36 @@ class _GrowthReportState extends State<_GrowthReport> {
       ],
     );
   }
+
+  Widget _findings(List<int> ids) => ListView(
+    padding: EdgeInsets.zero,
+    children: [
+      for (final id in ids)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: tile(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                label(speciesName(id), color: gold, size: 13),
+                gap(3),
+                Text(
+                  tr(_legendScenes[id]!.$1),
+                  style: const TextStyle(fontSize: 12),
+                ),
+                gap(4),
+                Text(
+                  _clueProgress(game, id),
+                  style: const TextStyle(fontSize: 12, color: mint),
+                ),
+              ],
+            ),
+            pad: 8,
+          ),
+        ),
+      label(tr('도감에서 단서를 다시 볼 수 있어.'), size: 11, color: muted),
+    ],
+  );
 
   Widget _aiSummary(AiUsage usage, int xp) {
     final pct = game.rewards.aiPercent;

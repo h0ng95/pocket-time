@@ -352,83 +352,6 @@ extension _Screens on _ConsoleState {
         return gymResult(g.gymResult!);
       }
       if (page == 'research') return research();
-      if (page == 'special') {
-        return Column(
-          children: [
-            heading(tr('특별 조우'), button(tr('돌아가기'), back, height: 29)),
-            gap(),
-            label(tr('배지 8개 달성 후 전설 3종을 등록하면 환상 해금'), size: 12, color: muted),
-            gap(12),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final i in specials(g.region))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: tile(
-                        Row(
-                          children: [
-                            if (g.unlocked(i) || g.seen.contains(i))
-                              Portrait(lib, i, 36)
-                            else
-                              const Icon(
-                                Icons.lock_outline_rounded,
-                                color: muted,
-                                size: 28,
-                              ),
-                            gap(),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  label(
-                                    g.unlocked(i) || g.seen.contains(i)
-                                        ? speciesName(i)
-                                        : '???',
-                                  ),
-                                  label(
-                                    [
-                                      rankOf(i) == 2 ? tr('환상') : tr('전설'),
-                                      if (g.unlocked(i) &&
-                                          !g.completed.contains(i))
-                                        'Lv.${g.specialLevel(i)}',
-                                    ].join(' · '),
-                                    color: gold,
-                                    size: 12,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            button(
-                              g.completed.contains(i)
-                                  ? tr('완료')
-                                  : !g.unlocked(i)
-                                  ? tr('잠김')
-                                  : (g.retries[i] ?? 0) > g.last
-                                  ? tr('{0}분 후', [
-                                      ((g.retries[i]! - g.last) / 60).ceil(),
-                                    ])
-                                  : g.specialCost(i) > 0
-                                  ? tr('조우권 5장')
-                                  : tr('무료 도전'),
-                              g.canChallenge(i)
-                                  ? () => act(() {
-                                      g.encounter(target: i);
-                                      page = '';
-                                    })
-                                  : null,
-                            ),
-                          ],
-                        ),
-                        pad: 9,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        );
-      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -516,7 +439,7 @@ extension _Screens on _ConsoleState {
                     Expanded(
                       child: button(
                         tr('전설 · 환상 조우'),
-                        () => sub('special'),
+                        () => openLegendList(g.region),
                         height: 34,
                       ),
                     ),

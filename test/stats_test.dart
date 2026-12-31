@@ -6,6 +6,7 @@ import 'package:pocket_time/game.dart';
 import 'package:pocket_time/stat_data.dart';
 
 import 'battle_fixture.dart';
+import 'legend_fixture.dart';
 
 Member member(int id, {int level = 100, int nature = 0}) => Member(
   id,
@@ -159,10 +160,10 @@ void main() {
     expect(starter.id, 2);
     expect(starter.maxHp, greaterThan(oldMax));
     g.badges[0] = 8;
-    g.encounter(target: 144);
-    final foe = g.enemy!;
-    g.run();
-    final restored = Game.read(g.encode())
+    final migrated = fromLegacySave(g)..encounter(target: 144);
+    final foe = migrated.enemy!;
+    migrated.run();
+    final restored = Game.read(migrated.encode())
       ..tick(86400)
       ..encounter(target: 144);
     expect(restored.party.first.nature, 10);

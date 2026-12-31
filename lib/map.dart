@@ -111,10 +111,14 @@ extension _ExplorationScreens on _ConsoleState {
           tr('탐험 지역'),
           Row(
             children: [
+              if (g.badges[g.region] >= 6) ...[
+                button(tr('단서'), () => openLegendList(g.region), height: 29),
+                gap(7),
+              ],
               const Icon(Icons.timer_outlined, size: 14, color: mint),
               gap(4),
               label(clockText(g.focus), color: mint, size: 12),
-              gap(12),
+              gap(7),
               label(
                 tr('배지 {0} / 8', [g.badges[g.region]]),
                 color: gold,
@@ -176,13 +180,7 @@ extension _ExplorationScreens on _ConsoleState {
                   children: [
                     label(tr('일반 {0}', [wildLevelText]), size: 11, color: mint),
                     gap(10),
-                    Expanded(
-                      child: label(
-                        tr('도트에 마우스를 올려 확률 확인'),
-                        size: 11,
-                        color: muted,
-                      ),
-                    ),
+                    Expanded(child: _mapClue()),
                     if (h.water)
                       const Icon(
                         Icons.water_drop_rounded,

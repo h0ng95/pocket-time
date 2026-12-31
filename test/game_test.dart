@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_time/game.dart';
 
 import 'battle_fixture.dart';
+import 'legend_fixture.dart';
 
 void main() {
   Game start() => Game(0, random: Random(11))..start(0, 0);
@@ -169,9 +170,12 @@ void main() {
     expect(restored.party.last.id, 6);
   });
   test('Fixed encounters retain rolls, cooldowns and fees after save', () {
-    final g = start()..tickets = 5;
-    g.badges[0] = 8;
-    g.caught.addAll([144, 145, 146]);
+    final g = fromLegacySave(
+      start()
+        ..tickets = 5
+        ..badges[0] = 8
+        ..caught.addAll([144, 145, 146]),
+    );
     for (final (id, hours) in [(144, 24), (151, 72)]) {
       g.encounter(target: id);
       final original = g.enemy!;

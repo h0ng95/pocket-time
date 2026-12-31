@@ -303,6 +303,10 @@ extension GymChallenge on Game {
       badges[leader.region]++;
       reward = leader.reward;
       points += reward;
+    } else if (outcome == GymOutcome.victory &&
+        leader.region == 3 &&
+        badges[leader.region] > leader.stage) {
+      journal._sinnohRematch = true;
     }
     gymResult = GymResult(leader, outcome, reward);
     for (final m in combatTeam) {

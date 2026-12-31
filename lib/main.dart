@@ -40,6 +40,8 @@ part 'exploration_panel.dart';
 part 'growth_report.dart';
 part 'collection.dart';
 part 'dex_screens.dart';
+part 'legendary_screens.dart';
+part 'legendary_scenes.dart';
 part 'member_screens.dart';
 part 'evolution_screens.dart';
 part 'evolution_event.dart';
@@ -206,6 +208,8 @@ class _ConsoleState extends State<Console>
   DexFilter dexFilter = DexFilter.all;
   int generation = 0;
   String habitatReturn = '';
+  String clueReturn = '';
+  int clueId = 144, clueRegion = 0;
   final habitatTrail = <int>[];
   late Member boxed, managed;
   int comparison = 0;
@@ -514,6 +518,14 @@ class _ConsoleState extends State<Console>
       closeEvolutionEvent();
       return;
     }
+    if (page == 'clue') {
+      sub(clueReturn);
+      return;
+    }
+    if (page == 'special' && tab == 0) {
+      sub('map');
+      return;
+    }
     if (page == 'habitat') {
       if (habitatTrail.isNotEmpty) {
         refresh(() => pickId(habitatTrail.removeLast()));
@@ -813,6 +825,8 @@ class _ConsoleState extends State<Console>
     ),
   );
   Widget content() {
+    if (g.playing && page == 'special') return legendList();
+    if (g.playing && page == 'clue') return legendCard();
     if (tab == _settingsPage) return settings();
     if (tab == 3) return dex();
     if (!g.playing) return starter();

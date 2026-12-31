@@ -51,7 +51,7 @@ extension _ExplorationPanel on _ConsoleState {
                                   Positioned(
                                     bottom: 6,
                                     child: badge(
-                                      '${regions[g.region]} · ${g.habitat.name}',
+                                      '${regions[g.journal.originRegion ?? g.region]} · ${g.journal.origin ?? g.habitat.name}',
                                       color: const Color(0xdd10101e),
                                       size: 12,
                                     ),
@@ -259,8 +259,8 @@ extension _ExplorationPanel on _ConsoleState {
                   child: label(
                     tr('{0}분 · {1} {2}', [
                       g.focusMinutes,
-                      regions[g.region],
-                      g.habitat.name,
+                      regions[g.journal.originRegion ?? g.region],
+                      g.journal.origin ?? g.habitat.name,
                     ]),
                     size: 11,
                     color: const Color(0xffdae3ff),

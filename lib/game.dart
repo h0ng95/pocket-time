@@ -9,6 +9,7 @@ import 'stat_data.dart';
 part 'evolution.dart';
 part 'evolution_data.dart';
 part 'regions.dart';
+part 'legendary_quests.dart';
 part 'exploration_rewards.dart';
 part 'progress_events.dart';
 part 'collection_rules.dart';
@@ -295,6 +296,7 @@ class Game {
 
   ExplorationState exploration = ExplorationState.ready;
   ExplorationRewards rewards = ExplorationRewards();
+  final journal = LegendJournal();
   // Opt-in is set by the host, never by an imported game.
   int aiTools = 0;
   bool exploredHere = false;
@@ -304,7 +306,14 @@ class Game {
   int get completionBonus => focusMinutes * 3;
 
   void startExploration() {
-    if (playing && !hasResult) exploration = ExplorationState.running;
+    if (!playing || hasResult) return;
+    if (canSetDuration) {
+      for (final m in party) {
+        _identify(m);
+      }
+      journal._begin(this);
+    }
+    exploration = ExplorationState.running;
   }
 
   void pauseExploration() {
@@ -313,6 +322,7 @@ class Game {
 
   void resetExploration() {
     if (hasResult) return;
+    journal._cancel();
     rewards = ExplorationRewards();
     focus = focusMinutes * 60;
     exploration = ExplorationState.ready;
@@ -328,6 +338,7 @@ class Game {
     _offerEvolution(EvolutionOrigin.exploration);
     try {
       persist?.call();
+      journal._cancel();
     } catch (_) {
       _events.removeRange(previous, _events.length);
       exploration = ExplorationState.completed;
@@ -445,6 +456,7 @@ class Game {
     rewards.points += completionBonus;
     focus = focusMinutes * 60;
     exploration = ExplorationState.completed;
+    journal._finish(this);
     return true;
   }
 
@@ -498,18 +510,15 @@ class Game {
       : rankOf(id) == 2
       ? 5
       : 0;
-  bool unlocked(int id) =>
-      regionOf(id) == region &&
-      rankOf(id) > 0 &&
-      badges[region] == 8 &&
-      (rankOf(id) == 1 ||
-          caught.where((n) => regionOf(n) == region && rankOf(n) == 1).length >=
-              3);
+  bool unlocked(int id) => regionOf(id) == region && hasSpecialAccess(id);
   bool canChallenge(int id) =>
-      unlocked(id) &&
+      regionOf(id) == region && canTravelToChallenge(id);
+  bool canTravelToChallenge(int id) =>
+      hasSpecialAccess(id) &&
       !completed.contains(id) &&
       (retries[id] ?? 0) <= last &&
       tickets >= specialCost(id) &&
+      playing &&
       !wiped &&
       enemy == null;
   void encounter({bool trainer = false, int? target}) {
@@ -644,6 +653,7 @@ class Game {
     }
     return jsonEncode({
       'version': 7,
+      'legendJournal': journal._save(exploration),
       'nextSerial': _nextSerial,
       if (_events.isNotEmpty) 'progressEvents': _events,
       if (_match != null) 'gymMatch': _match,
@@ -754,7 +764,7 @@ class Game {
       }
       g.exploration = ExplorationState.completed;
     } else if (wasExploring && wasFocusing) {
-      g.startExploration();
+      g.exploration = ExplorationState.running;
     } else if ((m['paused'] as bool? ?? false) ||
         g.focus < g.focusMinutes * 60) {
       g.exploration = ExplorationState.paused;
@@ -835,6 +845,7 @@ class Game {
     if (m['pendingEvolution'] case final String origin) {
       g._offerEvolution(EvolutionOrigin.values.byName(origin));
     }
+    g.journal._load(g, m['legendJournal']);
     return g;
   }
 }
