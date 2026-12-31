@@ -35,6 +35,14 @@ extension _LegendaryScreens on _ConsoleState {
 
   Widget _mapClue() {
     if (g.badges[g.region] >= 6) {
+      final board = _Investigation.forRegion(g.region);
+      if (board != null && board.showOnMap(g)) {
+        return click(
+          label('✦ ${board.title}  ›', size: 11, color: gold),
+          () => openInvestigation(board.suggest(g)),
+          tip: board.title,
+        );
+      }
       final ids = specials(g.region).where((id) => !g.journal.investigated(id));
       final id =
           ids
@@ -83,14 +91,27 @@ extension _LegendaryScreens on _ConsoleState {
           regionRow(r, (next) => refresh(() => clueRegion = next)),
           gap(5),
         ],
-        label(
-          tr('{0} · 배지 {1}/8 · 전설 등록 {2}/3', [
-            regions[r],
-            g.badges[r],
-            math.min(3, g.registeredLegends(r)),
-          ]),
-          size: 12,
-          color: mint,
+        Row(
+          children: [
+            Expanded(
+              child: label(
+                tr('{0} · 배지 {1}/8 · 전설 등록 {2}/3', [
+                  regions[r],
+                  g.badges[r],
+                  math.min(3, g.registeredLegends(r)),
+                ]),
+                size: 12,
+                color: mint,
+              ),
+            ),
+            if (_Investigation.forRegion(r) case final board?
+                when g.badges[r] >= 6)
+              button(
+                board.shortTitle,
+                () => openInvestigation(board.suggest(g)),
+                height: 26,
+              ),
+          ],
         ),
         gap(7),
         Expanded(
@@ -252,10 +273,26 @@ extension _LegendaryScreens on _ConsoleState {
     final done = g.completed.contains(id);
     final name = _clueName(g, id);
     final scene = _legendScenes[id]!;
+    final board = _Investigation.forSpecies(id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        heading(tr('전설 단서'), button(tr('돌아가기'), back, height: 29)),
+        heading(
+          tr('전설 단서'),
+          Row(
+            children: [
+              if (board != null && visible && !canStudy) ...[
+                button(
+                  investigated ? tr('다시 보기') : board.shortTitle,
+                  () => openInvestigation(id),
+                  height: 29,
+                ),
+                gap(5),
+              ],
+              button(tr('돌아가기'), back, height: 29),
+            ],
+          ),
+        ),
         gap(5),
         tile(
           Row(
@@ -338,7 +375,13 @@ extension _LegendaryScreens on _ConsoleState {
               Expanded(
                 child: button(
                   tr('조사하기'),
-                  () => act(() => g.investigate(id)),
+                  () {
+                    if (board == null) {
+                      recordInvestigation(id);
+                    } else {
+                      openInvestigation(id);
+                    }
+                  },
                   primary: true,
                   height: 34,
                 ),

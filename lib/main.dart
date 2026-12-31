@@ -19,6 +19,7 @@ import 'console_window.dart';
 import 'desktop.dart';
 import 'game.dart';
 import 'i18n.dart';
+import 'investigation_art.dart';
 import 'storage.dart';
 import 'shell.dart';
 import 'pixel_art.dart';
@@ -42,6 +43,7 @@ part 'collection.dart';
 part 'dex_screens.dart';
 part 'legendary_screens.dart';
 part 'legendary_scenes.dart';
+part 'legendary_investigation.dart';
 part 'member_screens.dart';
 part 'evolution_screens.dart';
 part 'evolution_event.dart';
@@ -209,6 +211,7 @@ class _ConsoleState extends State<Console>
   int generation = 0;
   String habitatReturn = '';
   String clueReturn = '';
+  String investigationReturn = '';
   int clueId = 144, clueRegion = 0;
   final habitatTrail = <int>[];
   late Member boxed, managed;
@@ -518,6 +521,10 @@ class _ConsoleState extends State<Console>
       closeEvolutionEvent();
       return;
     }
+    if (page == 'investigation') {
+      sub(investigationReturn);
+      return;
+    }
     if (page == 'clue') {
       sub(clueReturn);
       return;
@@ -825,6 +832,7 @@ class _ConsoleState extends State<Console>
     ),
   );
   Widget content() {
+    if (g.playing && page == 'investigation') return investigationScreen();
     if (g.playing && page == 'special') return legendList();
     if (g.playing && page == 'clue') return legendCard();
     if (tab == _settingsPage) return settings();

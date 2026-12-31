@@ -230,9 +230,15 @@ extension LegendaryQuests on Game {
       hasRegionalPass(id) &&
       legendTrail(id).complete;
 
-  bool investigate(int id) {
+  bool investigate(int id, {void Function()? persist}) {
     if (!canInvestigate(id)) return false;
     journal._investigated.add(id);
+    try {
+      persist?.call();
+    } catch (_) {
+      journal._investigated.remove(id);
+      rethrow;
+    }
     return true;
   }
 
